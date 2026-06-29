@@ -36,6 +36,7 @@ node_modules/
 dist/
 dist-ssr/
 .vite/
+.pnpm-store/
 coverage/
 .nyc_output/
 *.local
