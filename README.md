@@ -51,7 +51,11 @@ Database creds are dev-only — see `.env.example`.
 
 ## Demo Credentials
 
-_Pending — seeded in the next change (`auth-sanctum`). The current scaffold has no auth UI; only the health endpoint is reachable._
+| Email | Password |
+|-------|----------|
+| `admin@alix.com` | `password` |
+
+> Credentials are hardcoded in `apps/api/database/seeders/DatabaseSeeder.php` for the challenge demo. Do NOT use in production.
 
 ## Health Check
 
@@ -170,6 +174,40 @@ Every technical decision below was deliberate and is defensible in an architectu
 - **`@fontsource/*` (npm), not Google Fonts CDN.** Predictable bundle (each weight ~20–30 KB), offline-first, version pinned by `package.json`, tree-shakeable per weight. CDN introduces DNS+TLS round-trips on first paint, fails offline, depends on Google's uptime. Only the weights we use are imported (Inter 400/500/600/700, JetBrains Mono 500).
 - **Separate `design-system` spec, not extending `repo-structure`.** Two distinct capabilities = two specs. `repo-structure` answers "where do files live"; `design-system` answers "how do design decisions materialize in the Vue runtime". Cleaner evolution for future changes.
 - **Manual translation of `DESIGN.md` YAML → `app.css`, not a build script.** 47 colors + 8 typography styles + 6 rounded + 7 spacing = ~68 stable values. Automation would add a parser + script + npm script + CI check + pre-commit hook + docs — cost outweighs benefit. The drift risk is acknowledged and mitigated by code review. If the system grows to 500+ tokens or multi-theme, a script becomes justified — not today (YAGNI).
+
+## Auth
+
+The app uses **Laravel Sanctum SPA cookies** (stateful, not tokens).
+
+### How the SPA cookie flow works
+
+1. `GET /sanctum/csrf-cookie` — Sanctum sets the `XSRF-TOKEN` cookie (JS-readable).
+2. `POST /api/login` — axios sends `X-XSRF-TOKEN` header (auto-read from cookie by axios when `withCredentials: true`). Server sets `laravel_session` cookie (HttpOnly).
+3. Subsequent `/api/*` requests carry both cookies; Sanctum recognizes the session.
+4. `POST /api/logout` — invalidates the session.
+
+### Vite proxy
+
+In dev, the Vue app at `localhost:5173` calls the API via relative URLs (`/api/*`, `/sanctum/*`). Vite proxies them to `http://api:8000` (Docker DNS). This avoids cross-origin cookie issues that would otherwise cause silent 419 CSRF mismatches.
+
+### Running auth tests
+
+```sh
+# Backend (7 PHPUnit feature tests)
+docker compose exec api php artisan test --filter=AuthTest
+
+# Frontend (LoginView component test via Vitest)
+docker compose exec web pnpm vitest run
+```
+
+### Troubleshooting auth
+
+- **419 CSRF mismatch on login** — confirm `GET /sanctum/csrf-cookie` was called before the POST. Check axios `withCredentials: true` is set on the client instance.
+- **401 on every `/api/user` after a successful login** — `EnsureFrontendRequestsAreStateful` is not registered. Check `apps/api/bootstrap/app.php` has `$middleware->statefulApi()`.
+- **Cookies appear in DevTools but axios doesn't send `X-XSRF-TOKEN` header** — cookies are scoped to `localhost:8000` instead of `localhost:5173`. Use the Vite proxy (already configured) — axios baseURL must be `''` (relative), not `http://localhost:8000`.
+- **`SANCTUM_STATEFUL_DOMAINS` not matching** — `.env` must include `localhost:5173` (and ideally `localhost` for tools like Postman).
+
+---
 
 ## License
 

@@ -16,5 +16,9 @@ export default defineConfig({
     strictPort: true,
     watch: { usePolling: true, interval: 300 },
     hmr: { host: "localhost", clientPort: 5173 },
+    proxy: {
+      "/api": { target: "http://api:8000", changeOrigin: true },
+      "/sanctum": { target: "http://api:8000", changeOrigin: true },
+    },
   },
 });
