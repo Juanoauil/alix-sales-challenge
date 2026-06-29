@@ -57,6 +57,7 @@ apps/api/bootstrap/cache/*.php
 apps/api/.phpunit.cache
 apps/api/.phpunit.result.cache
 apps/api/auth.json
+apps/api/public/build/
 
 # ─── Docker ────────────────────────────────────────────────────────────────────
 .docker/
