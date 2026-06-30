@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\ServiceController;
@@ -21,6 +22,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ADR-9: sales are append-only — only index, store, show. No update/delete.
     Route::apiResource('sales', SaleController::class)->only(['index', 'store', 'show']);
+
+    // Dashboard — single read-only aggregate endpoint (ADR-1: one endpoint, flat envelope).
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
 });
 
 Route::get('/health', fn () => response()->json(['status' => 'ok']));

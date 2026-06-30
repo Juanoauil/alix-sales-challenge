@@ -93,7 +93,7 @@ function isActive(to: string): boolean {
         <li v-for="item in navItems" :key="item.to">
           <RouterLink
             :to="item.to"
-            class="flex items-center gap-sm h-10 px-sm rounded-md text-body-md transition-colors group"
+            class="flex items-center gap-sm h-10 px-sm rounded-md text-body-md transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             :class="[
               isActive(item.to)
                 ? 'bg-secondary-container text-on-secondary-container font-semibold'

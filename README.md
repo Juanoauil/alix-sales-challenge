@@ -352,6 +352,66 @@ docker compose exec web pnpm vitest run
 
 ---
 
+## Dashboard
+
+The Dashboard module aggregates sales data into three KPI cards and three AG Charts views, fed by a single read-only endpoint. It is architecturally significant because it is the **inverse of `sales-engine`**: pure reads, zero business rules, no DashboardService — the thin-controller rule in action.
+
+### Live URL (stack running)
+
+| Page | URL |
+|------|-----|
+| Dashboard | http://localhost:5173/dashboard |
+
+Login first at http://localhost:5173/login using the demo credentials above.
+
+### REST API
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/dashboard?period=7d\|30d\|90d` | Flat aggregate envelope — KPIs + three chart series |
+
+Period values:
+
+| Value | Window |
+|-------|--------|
+| `7d`  | Last 7 days |
+| `30d` | Last 30 days (default when param is absent) |
+| `90d` | Last 90 days |
+
+### KPIs returned
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `total_revenue` | `string` (decimal) | `SUM(sales.total)` in the window |
+| `total_sales` | `integer` | `COUNT(*)` of sales rows |
+| `avg_ticket` | `string` (decimal) | `total_revenue / total_sales`, `"0.00"` when no sales |
+
+### Charts
+
+| Chart | Type | Data source |
+|-------|------|-------------|
+| Revenue per Day | Vertical bar | `SUM(sales.total)` grouped by `sale_date`, sorted ascending |
+| Top 5 Products | Horizontal bar | `SUM(sale_items.subtotal)` grouped by `product_id`, top 5 by revenue |
+| Top 5 Clients | Horizontal bar | `SUM(sales.total)` grouped by `client_id`, top 5 by revenue |
+
+Charts use **AG Charts v14** (`ag-charts-vue3@^14.0.0`, `ag-charts-community@^14.0.0`).
+
+### Architecture note
+
+**NO `DashboardService`** — read-only aggregations live directly in `DashboardController::index()`. This is the principled contrast with `SaleService`: the project rule is "Service class iff (transactional boundary) AND (business rules)". Dashboard has neither — it reads, doesn't write. `SaleService` is the existence-proof of when a Service IS justified; `DashboardController` is the counterexample of when it is not. Adding a Service for symmetry would be empty ceremony.
+
+### Running the test suite
+
+```bash
+# Backend — 23 feature tests (DashboardControllerTest)
+docker compose exec api php artisan test --filter=DashboardControllerTest
+
+# Frontend — 6 component tests (DashboardView.spec.ts)
+docker compose exec web pnpm vitest run src/views/DashboardView.spec.ts
+```
+
+---
+
 ## License
 
 Project-only. Code for evaluation by AlixPartners.

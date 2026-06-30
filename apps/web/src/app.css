@@ -211,3 +211,25 @@
     line-height: var(--line-height-data-mono);
   }
 }
+
+/* Route fade transition — ADR-5 of ui-polish.
+   Scoped to authenticated routes (AppLayout's inner RouterView only). */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 150ms ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* AG Grid inline HTML-renderer buttons cannot reliably receive Tailwind utility
+   classes — they're injected via cellRenderer string returns that bypass Vue's
+   template compiler. Use direct selectors at the design-system layer.
+   ADR-6 of ui-polish. */
+.edit-btn:focus-visible,
+.delete-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

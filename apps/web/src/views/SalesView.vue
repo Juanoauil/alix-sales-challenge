@@ -9,6 +9,7 @@ import type { Sale, SaleListParams } from '@/types/sale'
 import SaleForm from '@/components/entities/SaleForm.vue'
 import SaleDetailDialog from '@/components/entities/SaleDetailDialog.vue'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -181,11 +182,34 @@ onMounted(() => {
       class="flex items-center justify-between rounded-md bg-error-container px-md py-sm text-sm text-on-error-container"
     >
       <span>{{ salesStore.error }}</span>
-      <button class="ml-md text-xs underline" @click="salesStore.list(currentFilters)">Retry</button>
+      <button class="ml-md text-xs underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" @click="salesStore.list(currentFilters)">Retry</button>
     </div>
+
+    <!-- Skeleton — first-load only, while loading and no items yet (ADR-1) -->
+    <div
+      v-if="salesStore.loading && salesStore.items.length === 0"
+      class="animate-pulse flex flex-col gap-xs p-md"
+      aria-hidden="true"
+    >
+      <div v-for="r in 6" :key="r" class="flex gap-xs">
+        <div v-for="c in 5" :key="c" class="h-8 flex-1 bg-surface-container-high rounded" />
+      </div>
+    </div>
+
+    <!-- Empty state — no items after successful load (ADR-2) -->
+    <EmptyState
+      v-else-if="!salesStore.loading && !salesStore.error && salesStore.items.length === 0"
+      title="No sales yet"
+      description="Add your first sale to get started"
+    >
+      <template #action>
+        <Button @click="openCreate">Create sale</Button>
+      </template>
+    </EmptyState>
 
     <!-- AG Grid (ADR-11: row data from server-side filtered list) -->
     <div
+      v-else
       class="flex-1"
       style="cursor: pointer"
       @click="(e: MouseEvent) => {

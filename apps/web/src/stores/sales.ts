@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import apiClient from '@/api/client'
+import { useToast } from '@/composables/useToast'
 import type { Sale, SalePayload, SaleListParams } from '@/types/sale'
 
 /**
@@ -15,6 +16,7 @@ export const useSalesStore = defineStore('sales', () => {
   const current = ref<Sale | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const toast = useToast() // module-scope inside the factory — OK per ADR-4
 
   /**
    * Fetch paginated/filtered sales from GET /api/sales.
@@ -54,12 +56,18 @@ export const useSalesStore = defineStore('sales', () => {
   /**
    * Create a new sale via POST /api/sales.
    * Re-fetches the list after success (ADR-F5).
-   * Does NOT catch — let the caller (SaleForm) handle 422 errors with setErrors().
+   * throw e after toast.error preserves 422 propagation to SaleForm's setErrors() — ADR-4 load-bearing.
    */
   async function create(payload: SalePayload): Promise<Sale> {
-    const response = await apiClient.post<Sale>('/api/sales', payload)
-    await list() // ADR-F5: re-fetch after mutation
-    return response.data
+    try {
+      const response = await apiClient.post<Sale>('/api/sales', payload)
+      await list() // ADR-F5: re-fetch after mutation
+      toast.success('Sale created')
+      return response.data
+    } catch (e) {
+      toast.error('Failed to create sale')
+      throw e
+    }
   }
 
   // NO update() — ADR-9 (append-only)

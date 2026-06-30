@@ -8,6 +8,7 @@ import { useProductsStore } from '@/stores/products'
 import type { Service } from '@/types/service'
 import ServiceForm from '@/components/entities/ServiceForm.vue'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 
@@ -192,11 +193,34 @@ onMounted(() => {
       class="flex items-center justify-between rounded-md bg-error-container px-md py-sm text-sm text-on-error-container"
     >
       <span>{{ servicesStore.error }}</span>
-      <button class="ml-md text-xs underline" @click="servicesStore.list()">Retry</button>
+      <button class="ml-md text-xs underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" @click="servicesStore.list()">Retry</button>
     </div>
+
+    <!-- Skeleton — first-load only, while loading and no items yet (ADR-1) -->
+    <div
+      v-if="servicesStore.loading && servicesStore.items.length === 0"
+      class="animate-pulse flex flex-col gap-xs p-md"
+      aria-hidden="true"
+    >
+      <div v-for="r in 6" :key="r" class="flex gap-xs">
+        <div v-for="c in 5" :key="c" class="h-8 flex-1 bg-surface-container-high rounded" />
+      </div>
+    </div>
+
+    <!-- Empty state — no items after successful load (ADR-2) -->
+    <EmptyState
+      v-else-if="!servicesStore.loading && !servicesStore.error && servicesStore.items.length === 0"
+      title="No services yet"
+      description="Add your first service to get started"
+    >
+      <template #action>
+        <Button @click="openCreate">Create service</Button>
+      </template>
+    </EmptyState>
 
     <!-- AG Grid — client-side row model (ADR-F3) -->
     <div
+      v-else
       class="flex-1"
       @click="onCellClicked"
     >

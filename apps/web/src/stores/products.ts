@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import client from '@/api/client'
+import { useToast } from '@/composables/useToast'
 import type { Product, ProductPayload } from '@/types/product'
 
 // ADR-F1: explicit per-entity store, NOT generic useCrud<T>.
@@ -13,6 +14,7 @@ export const useProductsStore = defineStore('products', () => {
   const items = ref<Product[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const toast = useToast() // module-scope inside the factory — OK per ADR-4
 
   async function list(): Promise<void> {
     loading.value = true
@@ -32,20 +34,38 @@ export const useProductsStore = defineStore('products', () => {
   }
 
   async function create(payload: ProductPayload): Promise<Product> {
-    const response = await client.post<Product>('/api/products', payload)
-    await list() // ADR-F5: re-fetch after success (no optimistic update)
-    return response.data
+    try {
+      const response = await client.post<Product>('/api/products', payload)
+      await list() // ADR-F5: re-fetch after success (no optimistic update)
+      toast.success('Product created')
+      return response.data
+    } catch (e) {
+      toast.error('Failed to create product')
+      throw e
+    }
   }
 
   async function update(id: number, payload: Partial<ProductPayload>): Promise<Product> {
-    const response = await client.patch<Product>(`/api/products/${id}`, payload)
-    await list() // ADR-F5
-    return response.data
+    try {
+      const response = await client.patch<Product>(`/api/products/${id}`, payload)
+      await list() // ADR-F5
+      toast.success('Product updated')
+      return response.data
+    } catch (e) {
+      toast.error('Failed to update product')
+      throw e
+    }
   }
 
   async function remove(id: number): Promise<void> {
-    await client.delete(`/api/products/${id}`)
-    await list() // ADR-F5
+    try {
+      await client.delete(`/api/products/${id}`)
+      await list() // ADR-F5
+      toast.success('Product deleted')
+    } catch (e) {
+      toast.error('Failed to delete product')
+      throw e
+    }
   }
 
   return { items, loading, error, list, create, update, remove }

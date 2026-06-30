@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import client from '@/api/client'
+import { useToast } from '@/composables/useToast'
 import type { Service, ServicePayload } from '@/types/service'
 
 // ADR-F1: explicit per-entity store, NOT generic useCrud<T>.
@@ -14,6 +15,7 @@ export const useServicesStore = defineStore('services', () => {
   const items = ref<Service[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const toast = useToast() // module-scope inside the factory — OK per ADR-4
 
   async function list(): Promise<void> {
     loading.value = true
@@ -33,20 +35,38 @@ export const useServicesStore = defineStore('services', () => {
   }
 
   async function create(payload: ServicePayload): Promise<Service> {
-    const response = await client.post<Service>('/api/services', payload)
-    await list() // ADR-F5: re-fetch after success (no optimistic update)
-    return response.data
+    try {
+      const response = await client.post<Service>('/api/services', payload)
+      await list() // ADR-F5: re-fetch after success (no optimistic update)
+      toast.success('Service created')
+      return response.data
+    } catch (e) {
+      toast.error('Failed to create service')
+      throw e
+    }
   }
 
   async function update(id: number, payload: Partial<ServicePayload>): Promise<Service> {
-    const response = await client.patch<Service>(`/api/services/${id}`, payload)
-    await list() // ADR-F5
-    return response.data
+    try {
+      const response = await client.patch<Service>(`/api/services/${id}`, payload)
+      await list() // ADR-F5
+      toast.success('Service updated')
+      return response.data
+    } catch (e) {
+      toast.error('Failed to update service')
+      throw e
+    }
   }
 
   async function remove(id: number): Promise<void> {
-    await client.delete(`/api/services/${id}`)
-    await list() // ADR-F5
+    try {
+      await client.delete(`/api/services/${id}`)
+      await list() // ADR-F5
+      toast.success('Service deleted')
+    } catch (e) {
+      toast.error('Failed to delete service')
+      throw e
+    }
   }
 
   return { items, loading, error, list, create, update, remove }

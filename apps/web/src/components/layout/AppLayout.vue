@@ -27,7 +27,7 @@ function toggleSidebar() {
         <!-- Hamburger/toggle (mirrors sidebar chevron) -->
         <button
           @click="toggleSidebar"
-          class="h-8 w-8 flex items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-high transition-colors"
+          class="h-8 w-8 flex items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
           aria-label="Toggle sidebar"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,7 +45,11 @@ function toggleSidebar() {
 
       <!-- Page content via RouterView -->
       <main class="flex-1 overflow-auto">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <Transition name="fade" mode="out-in">
+            <component :is="Component" :key="$route.path" />
+          </Transition>
+        </RouterView>
       </main>
     </div>
   </div>
