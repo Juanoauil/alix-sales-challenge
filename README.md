@@ -1,5 +1,11 @@
 # Alix Sales Challenge
 
+![Vue 3](https://img.shields.io/badge/Vue_3-35495E?logo=vuedotjs&logoColor=4FC08D)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel_11-FF2D20?logo=laravel&logoColor=white)
+![Postgres](https://img.shields.io/badge/Postgres_16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
 Sales management SPA — Vue 3 + Laravel + Postgres, dockerized.
 
 Take-home for the AlixPartners Elevation Frontend Engineer (Vue) position.
@@ -42,3 +48,7 @@ First build takes a few minutes. When ready, open http://localhost:5173
 ```bash
 docker compose down -v
 ```
+
+## Author
+
+Juan Diego Auil — [GitHub](https://github.com/Juanoauil) · [juan.auil@radiumrocket.com](mailto:juan.auil@radiumrocket.com)
