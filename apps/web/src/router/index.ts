@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import AppLayout from '@/components/layout/AppLayout.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -8,21 +9,52 @@ declare module 'vue-router' {
 }
 
 const routes = [
-  {
-    path: '/',
-    redirect: '/dashboard',
-  },
+  // Public route — login page renders WITHOUT AppLayout (no sidebar/header chrome)
   {
     path: '/login',
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
     meta: { requiresAuth: false },
   },
+
+  // ADR-F8: AppLayout is the parent route for ALL authenticated routes.
+  // meta.requiresAuth on the parent cascades to all children via the guard below.
   {
-    path: '/dashboard',
-    name: 'dashboard',
-    component: () => import('@/views/DashboardView.vue'),
+    path: '/',
+    component: AppLayout,
     meta: { requiresAuth: true },
+    children: [
+      // Redirect bare "/" to /dashboard
+      {
+        path: '',
+        redirect: '/dashboard',
+      },
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+      },
+      {
+        path: 'clients',
+        name: 'clients',
+        component: () => import('@/views/ClientsView.vue'),
+      },
+      {
+        path: 'products',
+        name: 'products',
+        component: () => import('@/views/ProductsView.vue'),
+      },
+      {
+        path: 'services',
+        name: 'services',
+        component: () => import('@/views/ServicesView.vue'),
+      },
+      {
+        path: 'sales',
+        name: 'sales',
+        component: () => import('@/views/SalesView.vue'),
+      },
+    ],
   },
 ]
 
@@ -41,9 +73,11 @@ router.beforeEach(async (to) => {
     await auth.fetchUser()
   }
 
-  const requiresAuth = to.meta.requiresAuth !== false
+  // Children inherit parent meta; check matched records so /dashboard (child of requiresAuth parent)
+  // is correctly treated as protected even though it has no explicit meta.requiresAuth.
+  const routeRequiresAuth = to.matched.every((record) => record.meta.requiresAuth !== false)
 
-  if (requiresAuth && auth.user === null) {
+  if (routeRequiresAuth && auth.user === null) {
     return { name: 'login' }
   }
 

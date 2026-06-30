@@ -1,26 +1,22 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+// §8.4: Dashboard is a placeholder.
+// Logout has moved to AppSidebar (ADR-F8 / app-shell spec).
+// AG Charts dashboard will be wired in a future change (sales-engine).
 import { useAuthStore } from '@/stores/auth'
-import { Button } from '@/components/ui/button'
 
-const router = useRouter()
 const auth = useAuthStore()
-
-async function handleLogout(): Promise<void> {
-  await auth.logout()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>
-  <main class="min-h-screen p-lg">
-    <header class="flex items-center justify-between mb-lg">
-      <h1 class="text-display-lg">Dashboard</h1>
-      <Button @click="handleLogout">Log out</Button>
-    </header>
+  <div class="p-lg">
+    <h1 class="text-headline-lg text-on-surface mb-md">Dashboard</h1>
 
-    <p v-if="auth.user" class="text-body-md">
+    <p v-if="auth.user" class="text-body-md text-on-surface-variant">
       Welcome, {{ auth.user.name }}
     </p>
-  </main>
+
+    <p class="text-body-sm text-on-surface-variant mt-sm">
+      Clients, Products, and Services are available in the sidebar.
+    </p>
+  </div>
 </template>

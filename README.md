@@ -209,6 +209,149 @@ docker compose exec web pnpm vitest run
 
 ---
 
+## Entities (CRUD)
+
+Three entities are fully implemented end-to-end: Clients, Products, and Services. Each has a REST API backed by Laravel and a Vue 3 data-grid UI.
+
+### Live URLs (stack running)
+
+| Entity | URL |
+|--------|-----|
+| Clients | http://localhost:5173/clients |
+| Products | http://localhost:5173/products |
+| Services | http://localhost:5173/services |
+
+Login first at http://localhost:5173/login using the demo credentials above.
+
+### REST API
+
+All endpoints are under the `auth:sanctum` middleware group. Login (`POST /api/login`) first to establish a session.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/clients` | Paginated list (15 per page) |
+| `POST` | `/api/clients` | Create a client |
+| `GET` | `/api/clients/{id}` | Get a single client |
+| `PATCH` | `/api/clients/{id}` | Partial update |
+| `DELETE` | `/api/clients/{id}` | Soft-delete |
+| `GET` | `/api/products` | Paginated list (15 per page) |
+| `POST` | `/api/products` | Create a product |
+| `GET` | `/api/products/{id}` | Get a single product |
+| `PATCH` | `/api/products/{id}` | Partial update |
+| `DELETE` | `/api/products/{id}` | Soft-delete |
+| `GET` | `/api/services` | Paginated list, eager-loads `required_product` |
+| `POST` | `/api/services` | Create a service |
+| `GET` | `/api/services/{id}` | Get a single service |
+| `PATCH` | `/api/services/{id}` | Partial update |
+| `DELETE` | `/api/services/{id}` | Soft-delete |
+
+Response shape for paginated endpoints: `{ data: [...], links: {...}, meta: { current_page, total, ... } }`. Individual resources are unwrapped (`JsonResource::withoutWrapping()`).
+
+### Seed data
+
+| Entity | Count | Notes |
+|--------|-------|-------|
+| Clients | 12 | email + phone nullable (~50% each) |
+| Products | 10 | description nullable |
+| Services | 10 | 5 with `required_product_id`, 5 with `null` |
+
+To reseed from scratch:
+
+```bash
+docker compose exec api php artisan migrate:fresh --seed
+```
+
+### UI features
+
+Each entity view (`/clients`, `/products`, `/services`) provides:
+
+- **AG Grid** data table with native column sort and filter.
+- **Sheet** (slide-over panel) for Create and Edit forms with Zod + Vee-Validate inline validation. 422 errors from the API are mapped to field-level messages.
+- **Dialog** confirmation for soft-deletes.
+- **AppSidebar** persists collapse state in `localStorage` (`alix:sidebar-collapsed`) — survives page reloads.
+
+Services show the linked product name in the grid (`required_product.name`). Deleted products display as "—". The product dropdown in the Service form only lists non-soft-deleted products.
+
+### Architecture note
+
+Controllers are intentionally thin (Eloquent direct, no repository layer) — see `DESIGN.md` ADR-B1. A `Service` layer is reserved for the upcoming `sales-engine` capability where business logic requires orchestration beyond simple CRUD.
+
+### Running the test suite
+
+```bash
+# Backend — 41 feature tests (12 Client + 13 Product + 16 Service)
+docker compose exec api php artisan test --filter="ClientControllerTest|ProductControllerTest|ServiceControllerTest"
+
+# Frontend — 13 component tests (ClientsView + ProductsView + ServicesView)
+docker compose exec web pnpm vitest run
+```
+
+---
+
+## Sales
+
+The Sales module is the first place in the app where a Service layer with `DB::transaction` + `lockForUpdate()` is justified. Entity CRUD stayed thin-controller because there was nothing to coordinate; Sales enforces four transactional business rules and is architecturally distinct.
+
+### Live URLs (stack running)
+
+| Entity | URL |
+|--------|-----|
+| Sales | http://localhost:5173/sales |
+
+Login first at http://localhost:5173/login using the demo credentials above.
+
+### REST API
+
+All endpoints are under the `auth:sanctum` middleware group. Login (`POST /api/login`) first to establish a session.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/sales` | Paginated list (15 per page), server-side filtering by `client_id`, `date_from`, `date_to` |
+| `POST` | `/api/sales` | Create a sale (transactional: applies all 4 business rules in one DB transaction) |
+| `GET` | `/api/sales/{id}` | Get a single sale with line items, eager-loaded with `withTrashed()` on all relations |
+
+No `PATCH`, `PUT`, or `DELETE` — sales are immutable append-only records (ADR-9).
+
+### Business Rules
+
+Every `POST /api/sales` enforces four rules inside a single `DB::transaction`:
+
+1. **Daily Sequence** (`daily_sequence`) — each client's sales on a given day receive sequential numbers starting at 1. Computed via `MAX(daily_sequence) + 1` inside a row lock (`lockForUpdate`).
+2. **3 Clients Per Day Cap** — any product can be sold to a maximum of 3 distinct clients per calendar day. Enforced via a JOIN query on `sale_items` + `sales` grouped by `client_id`.
+3. **Service Stock Availability** — if a service has a `required_product_id`, that product must have sufficient stock to cover all line items (both direct Product lines AND indirect Service-required-product lines) in the sale. Checked before any write.
+4. **Atomic Stock Decrement** — product stock is decremented by the sale's total quantity for each product, INSIDE the transaction, AFTER all validations pass. On any validation failure, the entire transaction rolls back — no partial state, no leaked decrements.
+
+Rule violations return HTTP 422 with field-targeted error messages.
+
+### Seed data
+
+| Entity | Count | Notes |
+|--------|-------|-------|
+| Sales | 8 | Distributed across 3 recent dates, mix of product + service lines, exercises all business rules |
+| Sale Items | 10+ | Snapshots of `item_name` and `unit_price` frozen at sale time |
+
+To reseed from scratch:
+
+```bash
+docker compose exec api php artisan migrate:fresh --seed
+```
+
+### Architecture note
+
+**`SaleService` owns the transaction, the locks, and all four business rules.** The controller is a one-liner: `return new SaleResource($this->saleService->create($r->validated()));`. The Service is unit-testable with plain arrays and reusable from artisan commands or queue jobs. This is the architectural contrast with `entity-crud` (ADR-B1 there explicitly reserved Service-layer for sales-engine) — simple things stay simple, complex things get the structure they require.
+
+### Running the test suite
+
+```bash
+# Backend — 24 feature tests (SaleControllerTest)
+docker compose exec api php artisan test --filter=SaleControllerTest
+
+# Frontend — 4 component tests (SalesView.spec.ts)
+docker compose exec web pnpm vitest run
+```
+
+---
+
 ## License
 
 Project-only. Code for evaluation by AlixPartners.

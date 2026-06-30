@@ -1,0 +1,327 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useForm } from 'vee-validate'
+import { toTypedSchema } from '@vee-validate/zod'
+import { saleSchema } from '@/schemas/sale'
+import type { SalePayload } from '@/types/sale'
+import { useSalesStore } from '@/stores/sales'
+import { useClientsStore } from '@/stores/clients'
+import { useProductsStore } from '@/stores/products'
+import { useServicesStore } from '@/stores/services'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@/components/ui/select'
+
+/**
+ * SaleForm — single-page Sheet form for creating a new sale.
+ *
+ * ADR-12: all fields on one screen (client select, date, dynamic line items).
+ * ADR-5: NO unit_price field — the Service reads price from the live entity.
+ * ADR-9: create only — no edit mode.
+ *
+ * Line items are a reactive array managed locally.
+ * Each row has a _type ('product' | 'service') controlling which select to show.
+ * unit_price and subtotal are computed on the fly from the selected entity's price.
+ */
+
+const emit = defineEmits<{ success: [] }>()
+
+const salesStore = useSalesStore()
+const clientsStore = useClientsStore()
+const productsStore = useProductsStore()
+const servicesStore = useServicesStore()
+
+// ── Top-level error (non-field API errors) ───────────────────────────────────
+const submitError = ref<string | null>(null)
+
+// ── Today's date for default ─────────────────────────────────────────────────
+const today = new Date().toISOString().slice(0, 10)
+
+// ── Vee-Validate + Zod ───────────────────────────────────────────────────────
+const { handleSubmit, setErrors, defineField, errors } = useForm({
+  validationSchema: toTypedSchema(saleSchema),
+  initialValues: {
+    client_id: undefined,
+    sale_date: today,
+    items: [],
+  },
+})
+
+const [clientId, clientIdAttrs] = defineField('client_id')
+const [saleDate, saleDateAttrs] = defineField('sale_date')
+
+// ── Dynamic line items ───────────────────────────────────────────────────────
+interface LineItemRow {
+  _type: 'product' | 'service'
+  selectedId: string   // string because Select emits strings
+  quantity: number
+}
+
+const lineItems = ref<LineItemRow[]>([
+  { _type: 'product', selectedId: '', quantity: 1 },
+])
+
+function addRow() {
+  lineItems.value.push({ _type: 'product', selectedId: '', quantity: 1 })
+}
+
+function removeRow(index: number) {
+  if (lineItems.value.length > 1) {
+    lineItems.value.splice(index, 1)
+  }
+}
+
+// Get the current unit price for a line item (from product or service store)
+function getUnitPrice(row: LineItemRow): number {
+  if (!row.selectedId) return 0
+  const id = Number(row.selectedId)
+  if (row._type === 'product') {
+    const p = productsStore.items.find((x) => x.id === id)
+    return p ? parseFloat(p.price) : 0
+  } else {
+    const s = servicesStore.items.find((x) => x.id === id)
+    return s ? parseFloat(s.price) : 0
+  }
+}
+
+function getSubtotal(row: LineItemRow): number {
+  return getUnitPrice(row) * (row.quantity || 0)
+}
+
+const grandTotal = computed(() =>
+  lineItems.value.reduce((sum, row) => sum + getSubtotal(row), 0)
+)
+
+// ── Lifecycle ────────────────────────────────────────────────────────────────
+onMounted(() => {
+  if (clientsStore.items.length === 0) clientsStore.list()
+  if (productsStore.items.length === 0) productsStore.list()
+  if (servicesStore.items.length === 0) servicesStore.list()
+})
+
+// ── Submit ───────────────────────────────────────────────────────────────────
+const onSubmit = handleSubmit(async (values) => {
+  submitError.value = null
+
+  // Build payload from reactive line items (not from Vee-Validate items field
+  // since we manage them locally to keep reactivity simple)
+  const itemsPayload = lineItems.value.map((row) => ({
+    product_id: row._type === 'product' && row.selectedId ? Number(row.selectedId) : null,
+    service_id: row._type === 'service' && row.selectedId ? Number(row.selectedId) : null,
+    quantity: row.quantity,
+  }))
+
+  const payload: SalePayload = {
+    client_id: values.client_id,
+    sale_date: values.sale_date,
+    items: itemsPayload,
+  }
+
+  try {
+    await salesStore.create(payload)
+    emit('success')
+  } catch (e: unknown) {
+    const axiosErr = e as {
+      response?: { status?: number; data?: { errors?: Record<string, string[]>; message?: string } }
+    }
+    if (axiosErr.response?.status === 422 && axiosErr.response.data?.errors) {
+      const fieldErrors: Record<string, string> = {}
+      for (const [field, messages] of Object.entries(axiosErr.response.data.errors)) {
+        fieldErrors[field] = Array.isArray(messages) ? messages[0] : messages
+      }
+      setErrors(fieldErrors)
+      submitError.value = axiosErr.response.data.message ?? 'Validation failed.'
+    } else {
+      submitError.value = 'Could not create sale. Please try again.'
+    }
+  }
+})
+</script>
+
+<template>
+  <form class="flex flex-col gap-y-md" @submit.prevent="onSubmit">
+    <!-- Top-level API error banner -->
+    <div
+      v-if="submitError"
+      class="rounded-md bg-error-container px-md py-sm text-sm text-on-error-container"
+    >
+      {{ submitError }}
+    </div>
+
+    <!-- Client selector -->
+    <FormItem>
+      <FormLabel>Client <span class="text-error">*</span></FormLabel>
+      <FormControl>
+        <Select
+          :model-value="clientId != null ? String(clientId) : ''"
+          @update:model-value="(v) => { clientId = v ? Number(v) : undefined }"
+        >
+          <SelectTrigger :class="errors.client_id ? 'border-error' : ''">
+            <SelectValue placeholder="Select a client" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="c in clientsStore.items"
+              :key="c.id"
+              :value="String(c.id)"
+            >
+              {{ c.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </FormControl>
+      <FormMessage>{{ errors.client_id }}</FormMessage>
+    </FormItem>
+
+    <!-- Sale date -->
+    <FormItem>
+      <FormLabel>Sale Date <span class="text-error">*</span></FormLabel>
+      <FormControl>
+        <Input
+          v-model="saleDate"
+          v-bind="saleDateAttrs"
+          type="date"
+          :max="today"
+          :class="errors.sale_date ? 'border-error' : ''"
+        />
+      </FormControl>
+      <FormMessage>{{ errors.sale_date }}</FormMessage>
+    </FormItem>
+
+    <!-- Line Items section -->
+    <div>
+      <div class="flex items-center justify-between mb-sm">
+        <span class="text-label-md text-on-surface font-medium">Line Items</span>
+        <Button type="button" variant="ghost" @click="addRow" class="text-xs h-7 px-sm">
+          + Add line
+        </Button>
+      </div>
+
+      <div
+        v-for="(row, index) in lineItems"
+        :key="index"
+        class="flex flex-col gap-y-xs border border-outline-variant rounded-md p-sm mb-sm"
+      >
+        <!-- Type toggle -->
+        <div class="flex gap-sm">
+          <label class="flex items-center gap-xs text-body-sm cursor-pointer">
+            <input
+              type="radio"
+              :name="`type-${index}`"
+              value="product"
+              v-model="row._type"
+              @change="row.selectedId = ''"
+            />
+            Product
+          </label>
+          <label class="flex items-center gap-xs text-body-sm cursor-pointer">
+            <input
+              type="radio"
+              :name="`type-${index}`"
+              value="service"
+              v-model="row._type"
+              @change="row.selectedId = ''"
+            />
+            Service
+          </label>
+        </div>
+
+        <!-- Item selector — full width to fit in 28rem drawer -->
+        <Select
+          :model-value="row.selectedId"
+          @update:model-value="(v) => { row.selectedId = String(v ?? '') }"
+        >
+          <SelectTrigger class="h-9 text-sm">
+            <SelectValue :placeholder="row._type === 'product' ? 'Select product' : 'Select service'" />
+          </SelectTrigger>
+          <SelectContent>
+            <template v-if="row._type === 'product'">
+              <SelectItem
+                v-for="p in productsStore.items"
+                :key="p.id"
+                :value="String(p.id)"
+              >
+                {{ p.name }} (stock: {{ p.stock }})
+              </SelectItem>
+            </template>
+            <template v-else>
+              <SelectItem
+                v-for="s in servicesStore.items"
+                :key="s.id"
+                :value="String(s.id)"
+              >
+                {{ s.name }}
+              </SelectItem>
+            </template>
+          </SelectContent>
+        </Select>
+
+        <!-- Qty + Price + Subtotal + Remove — compact horizontal row, fits in 28rem -->
+        <div class="grid grid-cols-[70px_1fr_1fr_auto] gap-xs items-end">
+          <!-- Quantity -->
+          <div class="flex flex-col gap-xs">
+            <span class="text-xs text-on-surface-variant">Qty</span>
+            <Input
+              v-model.number="row.quantity"
+              type="number"
+              min="1"
+              class="h-8 text-sm text-right"
+            />
+          </div>
+
+          <!-- Unit price (read-only display) -->
+          <div class="flex flex-col gap-xs">
+            <span class="text-xs text-on-surface-variant">Price</span>
+            <span class="h-8 flex items-center justify-end text-sm text-on-surface-variant px-sm border border-outline-variant rounded-md bg-surface-container-low">
+              {{ getUnitPrice(row).toFixed(2) }}
+            </span>
+          </div>
+
+          <!-- Subtotal (computed display) -->
+          <div class="flex flex-col gap-xs">
+            <span class="text-xs text-on-surface-variant">Subtotal</span>
+            <span class="h-8 flex items-center justify-end text-sm font-medium text-on-surface px-sm border border-outline-variant rounded-md bg-surface-container-low">
+              {{ getSubtotal(row).toFixed(2) }}
+            </span>
+          </div>
+
+          <!-- Remove button -->
+          <button
+            v-if="lineItems.length > 1"
+            type="button"
+            class="h-8 w-8 flex items-center justify-center rounded-md text-error hover:bg-error/10 transition-colors self-end"
+            @click="removeRow(index)"
+            title="Remove line"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <div v-else class="h-8 w-8" />
+        </div>
+      </div>
+
+      <!-- Grand total -->
+      <div class="flex justify-end items-center gap-sm pt-xs border-t border-outline-variant">
+        <span class="text-label-md text-on-surface-variant">Total</span>
+        <span class="text-headline-sm text-on-surface font-semibold">
+          {{ grandTotal.toFixed(2) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="flex justify-end pt-sm">
+      <Button type="submit" :disabled="salesStore.loading">
+        Create Sale
+      </Button>
+    </div>
+  </form>
+</template>
