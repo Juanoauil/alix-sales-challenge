@@ -30,6 +30,10 @@ fi
 echo "running migrations..."
 php artisan migrate --force
 
-# 5. Hand off to artisan serve as PID 1
+# 5. Seed database (idempotent — DatabaseSeeder skips if users already exist)
+echo "seeding database..."
+php artisan db:seed --force
+
+# 6. Hand off to artisan serve as PID 1
 echo "starting artisan serve on 0.0.0.0:8000"
 exec php artisan serve --host=0.0.0.0 --port=8000
