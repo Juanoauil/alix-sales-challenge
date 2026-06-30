@@ -206,6 +206,10 @@ docker compose exec web pnpm vitest run
 - **401 on every `/api/user` after a successful login** — `EnsureFrontendRequestsAreStateful` is not registered. Check `apps/api/bootstrap/app.php` has `$middleware->statefulApi()`.
 - **Cookies appear in DevTools but axios doesn't send `X-XSRF-TOKEN` header** — cookies are scoped to `localhost:8000` instead of `localhost:5173`. Use the Vite proxy (already configured) — axios baseURL must be `''` (relative), not `http://localhost:8000`.
 - **`SANCTUM_STATEFUL_DOMAINS` not matching** — `.env` must include `localhost:5173` (and ideally `localhost` for tools like Postman).
+- **422 on login right after running `php artisan test`** — the test suite shares the dev Postgres connection and `RefreshDatabase` leaves the DB empty when the run ends. With no `users` row, `Auth::attempt` fails and `AuthController::login` throws `ValidationException` mapped to `errors.email = "These credentials do not match our records."` (Laravel obscures whether the email exists, hence 422 instead of 401). Re-seed the demo data:
+  ```sh
+  docker compose exec -T api php artisan migrate:fresh --seed --force
+  ```
 
 ---
 

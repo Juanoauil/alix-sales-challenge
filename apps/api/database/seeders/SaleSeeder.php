@@ -12,190 +12,79 @@ use Illuminate\Support\Carbon;
 class SaleSeeder extends Seeder
 {
     /**
-     * Seed 8 sales distributed across 3 recent dates.
-     * Uses clients 1–3 (first 3 from ClientSeeder) and products 1–3, services 1–2.
-     * Bypasses SaleService — directly creates Eloquent records for seeding purposes.
+     * Seed ~120 sales spread across the last 90 days.
+     * Uses every client (12), every product (10) and every service (10) so the
+     * dashboard's top_products / top_clients lists have meaningful ranking and
+     * the revenue-per-day chart looks dense enough for the 7d / 30d / 90d
+     * filters to show real differences.
+     *
+     * Deterministic via mt_srand — same DB after every `migrate:fresh --seed`.
+     * Bypasses SaleService and creates Eloquent records directly (this is a
+     * seeder, not a transactional write path).
      */
     public function run(): void
     {
-        $clientIds  = Client::orderBy('id')->take(3)->pluck('id')->toArray();
-        $productIds = Product::orderBy('id')->take(3)->pluck('id')->toArray();
-        $products   = Product::orderBy('id')->take(3)->get()->keyBy('id');
-        $serviceIds = Service::orderBy('id')->take(2)->pluck('id')->toArray();
-        $services   = Service::orderBy('id')->take(2)->get()->keyBy('id');
+        mt_srand(42);
 
-        $today     = Carbon::today()->format('Y-m-d');
-        $yesterday = Carbon::yesterday()->format('Y-m-d');
-        $dayBefore = Carbon::today()->subDays(2)->format('Y-m-d');
+        $clients  = Client::orderBy('id')->get();
+        $products = Product::orderBy('id')->get();
+        $services = Service::orderBy('id')->get();
 
-        // Track daily_sequence per (client_id, sale_date)
         $sequences = [];
+        $today     = Carbon::today();
 
-        $nextSeq = function (int $clientId, string $date) use (&$sequences): int {
-            $key = "{$clientId}:{$date}";
-            $sequences[$key] = ($sequences[$key] ?? 0) + 1;
-            return $sequences[$key];
-        };
+        for ($daysAgo = 90; $daysAgo >= 0; $daysAgo--) {
+            $date = $today->copy()->subDays($daysAgo)->format('Y-m-d');
 
-        // --- Sale 1: client[0], today, 1 product line ---
-        $this->createSale(
-            $clientIds[0],
-            $today,
-            $nextSeq($clientIds[0], $today),
-            [
-                [
-                    'product_id' => $productIds[0],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[0]]->name,
-                    'quantity'   => 2,
-                    'unit_price' => $products[$productIds[0]]->price,
-                    'subtotal'   => bcmul($products[$productIds[0]]->price, '2', 2),
-                ],
-            ]
-        );
+            // Weighted daily volume: 10% no sales, 50% one, 30% two, 10% three.
+            // Creates natural gaps + busier days for chart variability.
+            $roll = mt_rand(0, 99);
+            $salesToday = match (true) {
+                $roll < 10  => 0,
+                $roll < 60  => 1,
+                $roll < 90  => 2,
+                default     => 3,
+            };
 
-        // --- Sale 2: client[0], today, 2 product lines ---
-        $this->createSale(
-            $clientIds[0],
-            $today,
-            $nextSeq($clientIds[0], $today),
-            [
-                [
-                    'product_id' => $productIds[1],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[1]]->name,
-                    'quantity'   => 1,
-                    'unit_price' => $products[$productIds[1]]->price,
-                    'subtotal'   => bcmul($products[$productIds[1]]->price, '1', 2),
-                ],
-                [
-                    'product_id' => $productIds[2],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[2]]->name,
-                    'quantity'   => 3,
-                    'unit_price' => $products[$productIds[2]]->price,
-                    'subtotal'   => bcmul($products[$productIds[2]]->price, '3', 2),
-                ],
-            ]
-        );
+            for ($s = 0; $s < $salesToday; $s++) {
+                $client = $clients[mt_rand(0, count($clients) - 1)];
 
-        // --- Sale 3: client[1], today, 1 product line + 1 service line ---
-        $this->createSale(
-            $clientIds[1],
-            $today,
-            $nextSeq($clientIds[1], $today),
-            [
-                [
-                    'product_id' => $productIds[0],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[0]]->name,
-                    'quantity'   => 1,
-                    'unit_price' => $products[$productIds[0]]->price,
-                    'subtotal'   => bcmul($products[$productIds[0]]->price, '1', 2),
-                ],
-                [
-                    'product_id' => null,
-                    'service_id' => $serviceIds[0],
-                    'item_name'  => $services[$serviceIds[0]]->name,
-                    'quantity'   => 1,
-                    'unit_price' => $services[$serviceIds[0]]->price,
-                    'subtotal'   => bcmul($services[$serviceIds[0]]->price, '1', 2),
-                ],
-            ]
-        );
+                $itemCount = mt_rand(1, 3);
+                $items     = [];
 
-        // --- Sale 4: client[2], today, 1 service line ---
-        $this->createSale(
-            $clientIds[2],
-            $today,
-            $nextSeq($clientIds[2], $today),
-            [
-                [
-                    'product_id' => null,
-                    'service_id' => $serviceIds[1],
-                    'item_name'  => $services[$serviceIds[1]]->name,
-                    'quantity'   => 2,
-                    'unit_price' => $services[$serviceIds[1]]->price,
-                    'subtotal'   => bcmul($services[$serviceIds[1]]->price, '2', 2),
-                ],
-            ]
-        );
+                for ($i = 0; $i < $itemCount; $i++) {
+                    $qty       = mt_rand(1, 5);
+                    $isProduct = mt_rand(0, 99) < 70;
 
-        // --- Sale 5: client[0], yesterday, 1 product line ---
-        $this->createSale(
-            $clientIds[0],
-            $yesterday,
-            $nextSeq($clientIds[0], $yesterday),
-            [
-                [
-                    'product_id' => $productIds[2],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[2]]->name,
-                    'quantity'   => 1,
-                    'unit_price' => $products[$productIds[2]]->price,
-                    'subtotal'   => bcmul($products[$productIds[2]]->price, '1', 2),
-                ],
-            ]
-        );
+                    if ($isProduct) {
+                        $p = $products[mt_rand(0, count($products) - 1)];
+                        $items[] = [
+                            'product_id' => $p->id,
+                            'service_id' => null,
+                            'item_name'  => $p->name,
+                            'quantity'   => $qty,
+                            'unit_price' => $p->price,
+                            'subtotal'   => bcmul($p->price, (string) $qty, 2),
+                        ];
+                    } else {
+                        $sv = $services[mt_rand(0, count($services) - 1)];
+                        $items[] = [
+                            'product_id' => null,
+                            'service_id' => $sv->id,
+                            'item_name'  => $sv->name,
+                            'quantity'   => $qty,
+                            'unit_price' => $sv->price,
+                            'subtotal'   => bcmul($sv->price, (string) $qty, 2),
+                        ];
+                    }
+                }
 
-        // --- Sale 6: client[1], yesterday, 2 product lines ---
-        $this->createSale(
-            $clientIds[1],
-            $yesterday,
-            $nextSeq($clientIds[1], $yesterday),
-            [
-                [
-                    'product_id' => $productIds[1],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[1]]->name,
-                    'quantity'   => 2,
-                    'unit_price' => $products[$productIds[1]]->price,
-                    'subtotal'   => bcmul($products[$productIds[1]]->price, '2', 2),
-                ],
-                [
-                    'product_id' => $productIds[2],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[2]]->name,
-                    'quantity'   => 1,
-                    'unit_price' => $products[$productIds[2]]->price,
-                    'subtotal'   => bcmul($products[$productIds[2]]->price, '1', 2),
-                ],
-            ]
-        );
+                $seqKey            = "{$client->id}:{$date}";
+                $sequences[$seqKey] = ($sequences[$seqKey] ?? 0) + 1;
 
-        // --- Sale 7: client[2], day-before-yesterday, 1 product line ---
-        $this->createSale(
-            $clientIds[2],
-            $dayBefore,
-            $nextSeq($clientIds[2], $dayBefore),
-            [
-                [
-                    'product_id' => $productIds[0],
-                    'service_id' => null,
-                    'item_name'  => $products[$productIds[0]]->name,
-                    'quantity'   => 4,
-                    'unit_price' => $products[$productIds[0]]->price,
-                    'subtotal'   => bcmul($products[$productIds[0]]->price, '4', 2),
-                ],
-            ]
-        );
-
-        // --- Sale 8: client[1], day-before-yesterday, 1 service line ---
-        $this->createSale(
-            $clientIds[1],
-            $dayBefore,
-            $nextSeq($clientIds[1], $dayBefore),
-            [
-                [
-                    'product_id' => null,
-                    'service_id' => $serviceIds[0],
-                    'item_name'  => $services[$serviceIds[0]]->name,
-                    'quantity'   => 1,
-                    'unit_price' => $services[$serviceIds[0]]->price,
-                    'subtotal'   => bcmul($services[$serviceIds[0]]->price, '1', 2),
-                ],
-            ]
-        );
+                $this->createSale($client->id, $date, $sequences[$seqKey], $items);
+            }
+        }
     }
 
     /**

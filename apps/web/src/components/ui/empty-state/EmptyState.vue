@@ -9,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center text-center gap-sm py-xl">
+  <div class="w-full flex flex-col items-center justify-center text-center gap-sm py-xl">
     <h3 class="text-headline-md text-on-surface">{{ title }}</h3>
     <p v-if="description" class="text-body-md text-on-surface-variant max-w-md">
       {{ description }}

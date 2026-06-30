@@ -38,9 +38,15 @@ onMounted(() => {
 
 // ── Chart options (verified v14 shapes — design.md §7) ───────────────────────
 
+// Backend serialises `revenue` as a STRING (number_format with 2 decimals) so
+// JSON precision is preserved end-to-end. AG Charts' bar series needs the value
+// key to be numeric — coerce here at the boundary.
+const toNumberRevenue = <T extends { revenue: string }>(rows: T[]): (T & { revenue: number })[] =>
+  rows.map((row) => ({ ...row, revenue: Number(row.revenue) }))
+
 /** Chart 1: Revenue per day — vertical bar (design.md §7, Chart 1) */
 const salesPerDayOptions = computed<AgChartOptions>(() => ({
-  data: dashboardStore.current?.sales_per_day ?? [],
+  data: toNumberRevenue(dashboardStore.current?.sales_per_day ?? []),
   title: { text: 'Revenue per day' },
   series: [
     { type: 'bar', xKey: 'date', yKey: 'revenue', yName: 'Revenue' },
@@ -53,7 +59,7 @@ const salesPerDayOptions = computed<AgChartOptions>(() => ({
 
 /** Chart 2: Top products by revenue — horizontal bar (design.md §7, Chart 2) */
 const topProductsOptions = computed<AgChartOptions>(() => ({
-  data: dashboardStore.current?.top_products ?? [],
+  data: toNumberRevenue(dashboardStore.current?.top_products ?? []),
   title: { text: 'Top products by revenue' },
   series: [
     { type: 'bar', direction: 'horizontal', xKey: 'name', yKey: 'revenue', yName: 'Revenue' },
@@ -66,7 +72,7 @@ const topProductsOptions = computed<AgChartOptions>(() => ({
 
 /** Chart 3: Top clients by revenue — horizontal bar (design.md §7, Chart 3) */
 const topClientsOptions = computed<AgChartOptions>(() => ({
-  data: dashboardStore.current?.top_clients ?? [],
+  data: toNumberRevenue(dashboardStore.current?.top_clients ?? []),
   title: { text: 'Top clients by revenue' },
   series: [
     { type: 'bar', direction: 'horizontal', xKey: 'name', yKey: 'revenue', yName: 'Revenue' },

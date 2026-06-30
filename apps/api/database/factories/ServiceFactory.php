@@ -10,19 +10,37 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class ServiceFactory extends Factory
 {
     /**
+     * Representative Argentine service names for test data.
+     * Tests check shape (id, name, price, required_product_id), NOT specific names.
+     */
+    private const ARG_SERVICE_NAMES = [
+        'Delivery a domicilio',
+        'Armado de canasta de regalo',
+        'Empaque para regalo',
+        'Asesoramiento de productos',
+        'Instalación de exhibidor',
+        'Pack degustación de mate',
+        'Cena maridada con vino',
+        'Taller de pastelería',
+        'Catering empresa',
+        'Endulzado para evento',
+    ];
+
+    /**
      * Define the model's default state.
      * Note: required_product_id is NOT Faker-generated here.
      * Callers (Seeder, tests) must set it explicitly — either a valid Product id or null.
      * This keeps the factory pure and avoids implicit FK resolution.
+     * Price range $5–$500 is USD-realistic for services.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name'                => fake()->words(3, true),
+            'name'                => fake()->randomElement(self::ARG_SERVICE_NAMES),
             'description'         => fake()->boolean(50) ? fake()->sentence() : null,
-            'price'               => fake()->randomFloat(2, 1, 999),
+            'price'               => fake()->randomFloat(2, 5, 500),
             'required_product_id' => null,
         ];
     }

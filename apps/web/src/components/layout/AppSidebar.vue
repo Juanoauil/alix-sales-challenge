@@ -93,8 +93,9 @@ function isActive(to: string): boolean {
         <li v-for="item in navItems" :key="item.to">
           <RouterLink
             :to="item.to"
-            class="flex items-center gap-sm h-10 px-sm rounded-md text-body-md transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="flex items-center h-10 rounded-md text-body-md transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             :class="[
+              collapsed ? 'justify-center' : 'gap-sm px-sm',
               isActive(item.to)
                 ? 'bg-secondary-container text-on-secondary-container font-semibold'
                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
@@ -131,8 +132,8 @@ function isActive(to: string): boolean {
       <!-- User info (collapsed: just avatar) -->
       <div
         v-if="auth.user"
-        class="flex items-center gap-sm px-sm py-xs rounded-md mb-xs"
-        :class="collapsed ? 'justify-center' : ''"
+        class="flex items-center py-xs rounded-md mb-xs"
+        :class="collapsed ? 'justify-center' : 'gap-sm px-sm'"
       >
         <!-- Avatar circle with initials -->
         <div class="h-7 w-7 rounded-full bg-primary flex items-center justify-center text-on-primary text-body-sm font-semibold shrink-0">
@@ -149,8 +150,8 @@ function isActive(to: string): boolean {
       <!-- Logout button -->
       <button
         @click="handleLogout"
-        class="flex items-center gap-sm h-9 w-full px-sm rounded-md text-body-md text-error hover:bg-error/10 transition-colors"
-        :class="collapsed ? 'justify-center' : ''"
+        class="flex items-center h-9 w-full rounded-md text-body-md text-error hover:bg-error/10 transition-colors"
+        :class="collapsed ? 'justify-center' : 'gap-sm px-sm'"
         :title="collapsed ? 'Log out' : undefined"
       >
         <!-- Logout icon -->
