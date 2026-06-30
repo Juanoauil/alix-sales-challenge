@@ -133,6 +133,15 @@ const columnDefs: ColDef<Client>[] = [
 
 const defaultColDef: ColDef = {
   resizable: true,
+  // Adds a Reset button inside each column's filter popup. Filtering still
+  // applies on-type — the button is only there to clear that one column.
+  filterParams: { buttons: ['reset'] },
+}
+
+// Clears every active column filter. Triggered by the "Clear filters" toolbar
+// button — wipes the entire filter model in one call.
+function clearFilters() {
+  gridApi.value?.setFilterModel(null)
 }
 
 // Delegate cell button clicks via event delegation on the grid container.
@@ -163,7 +172,10 @@ onMounted(() => {
     <!-- Page header -->
     <div class="flex items-center justify-between">
       <h1 class="text-headline-sm text-on-surface font-semibold">Clients</h1>
-      <Button @click="openCreate">New Client</Button>
+      <div class="flex items-center gap-x-sm">
+        <Button variant="ghost" @click="clearFilters">Clear filters</Button>
+        <Button @click="openCreate">New Client</Button>
+      </div>
     </div>
 
     <!-- Error banner (store-level fetch error) -->

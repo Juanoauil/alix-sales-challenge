@@ -146,6 +146,7 @@ const onSubmit = handleSubmit(async (values) => {
           type="number"
           step="0.01"
           min="0"
+          max="99999999.99"
           placeholder="0.00"
           :class="errors.price ? 'border-error' : ''"
         />
@@ -163,6 +164,7 @@ const onSubmit = handleSubmit(async (values) => {
           type="number"
           step="1"
           min="0"
+          max="2147483647"
           placeholder="0"
           :class="errors.stock ? 'border-error' : ''"
         />

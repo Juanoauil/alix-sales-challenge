@@ -16,8 +16,8 @@ class UpdateProductRequest extends FormRequest
         return [
             'name'        => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
-            'price'       => ['sometimes', 'numeric', 'min:0'],
-            'stock'       => ['sometimes', 'integer', 'min:0'],
+            'price'       => ['sometimes', 'numeric', 'min:0', 'max:99999999.99'],
+            'stock'       => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
         ];
     }
 }

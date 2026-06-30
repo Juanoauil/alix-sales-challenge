@@ -11,7 +11,7 @@ defineProps<{
 <template>
   <div class="w-full flex flex-col items-center justify-center text-center gap-sm py-xl">
     <h3 class="text-headline-md text-on-surface">{{ title }}</h3>
-    <p v-if="description" class="text-body-md text-on-surface-variant max-w-md">
+    <p v-if="description" class="text-body-md text-on-surface-variant max-w-[28rem]">
       {{ description }}
     </p>
     <div v-if="$slots.action" class="mt-sm">

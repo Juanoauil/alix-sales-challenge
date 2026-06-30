@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { saleSchema } from '@/schemas/sale'
@@ -45,7 +45,7 @@ const submitError = ref<string | null>(null)
 const today = new Date().toISOString().slice(0, 10)
 
 // ── Vee-Validate + Zod ───────────────────────────────────────────────────────
-const { handleSubmit, setErrors, defineField, errors } = useForm({
+const { handleSubmit, setErrors, setFieldValue, defineField, errors } = useForm({
   validationSchema: toTypedSchema(saleSchema),
   initialValues: {
     client_id: undefined,
@@ -77,6 +77,23 @@ function removeRow(index: number) {
     lineItems.value.splice(index, 1)
   }
 }
+
+// Vee-Validate validates against `values.items`, but line items are managed in
+// the local `lineItems` ref for UI reactivity. Without this watch, `values.items`
+// stays at [] forever, saleSchema.items.min(1) fails silently, and handleSubmit
+// never invokes the submit callback — the button looks dead.
+watch(
+  lineItems,
+  (rows) => {
+    const mapped = rows.map((row) => ({
+      product_id: row._type === 'product' && row.selectedId ? Number(row.selectedId) : null,
+      service_id: row._type === 'service' && row.selectedId ? Number(row.selectedId) : null,
+      quantity: row.quantity,
+    }))
+    setFieldValue('items', mapped)
+  },
+  { deep: true, immediate: true },
+)
 
 // Get the current unit price for a line item (from product or service store)
 function getUnitPrice(row: LineItemRow): number {
@@ -203,6 +220,11 @@ const onSubmit = handleSubmit(async (values) => {
           + Add line
         </Button>
       </div>
+
+      <!-- Items-level validation error (e.g. missing product/service, qty < 1) -->
+      <p v-if="errors.items" class="text-xs text-error mb-sm">
+        {{ errors.items }}
+      </p>
 
       <div
         v-for="(row, index) in lineItems"

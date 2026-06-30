@@ -212,6 +212,22 @@
   }
 }
 
+/* Restore pointer cursor on interactive elements.
+   Tailwind Preflight sets `cursor: default` on buttons to match the HTML5 spec,
+   but the project convention is the opposite — clickable things should feel
+   clickable. Disabled elements stay on the default cursor as UX feedback. */
+@layer base {
+  button:not(:disabled),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+}
+
 /* Route fade transition — ADR-5 of ui-polish.
    Scoped to authenticated routes (AppLayout's inner RouterView only). */
 .fade-enter-active,

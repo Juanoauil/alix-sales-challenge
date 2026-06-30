@@ -63,13 +63,22 @@ const router = createRouter({
   routes,
 })
 
-// ADR-008 — fetchUser-once caching. Guard runs on EVERY navigation;
-// fetchUser only runs when user state is null.
+// ADR-008 — fetchUser-once caching. Guard runs on EVERY navigation:
+//   • protected route + user null  → always probe (backend is the truth)
+//   • /login + user null            → probe ONLY if the optimistic session hint
+//                                     (sessionStorage flag set on login success)
+//                                     says we might be authenticated. No hint →
+//                                     no probe → no 401 noise on cold start.
+// If the hint lies ("yes" but cookie is dead), fetchUser receives 401 and clears
+// the flag itself, so we land on /login without flashing /dashboard.
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  if (auth.user === null) {
-    // Silent probe — fetchUser swallows 401 internally.
+  const goingToLogin = to.name === 'login'
+  const shouldProbe =
+    auth.user === null && (!goingToLogin || auth.hasSessionHint())
+
+  if (shouldProbe) {
     await auth.fetchUser()
   }
 
@@ -81,7 +90,7 @@ router.beforeEach(async (to) => {
     return { name: 'login' }
   }
 
-  if (to.name === 'login' && auth.user !== null) {
+  if (goingToLogin && auth.user !== null) {
     return { name: 'dashboard' }
   }
 
