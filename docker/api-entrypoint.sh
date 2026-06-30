@@ -14,16 +14,22 @@ until pg_isready -h "${DB_HOST:-db}" -p "${DB_PORT:-5432}" -U "${DB_USERNAME:-al
 done
 echo "db is ready"
 
-# 2. Generate APP_KEY if missing
-if [ -z "${APP_KEY:-}" ] || ! grep -q '^APP_KEY=base64:' .env 2>/dev/null; then
+# 2. Ensure .env exists (Laravel needs the file to read AND write APP_KEY)
+if [ ! -f .env ]; then
+  echo "creating .env from .env.example..."
+  cp .env.example .env
+fi
+
+# 3. Generate APP_KEY if missing
+if ! grep -q '^APP_KEY=base64:' .env; then
   echo "generating APP_KEY..."
   php artisan key:generate --no-interaction --force
 fi
 
-# 3. Run migrations (idempotent)
+# 4. Run migrations (idempotent)
 echo "running migrations..."
 php artisan migrate --force
 
-# 4. Hand off to artisan serve as PID 1
+# 5. Hand off to artisan serve as PID 1
 echo "starting artisan serve on 0.0.0.0:8000"
 exec php artisan serve --host=0.0.0.0 --port=8000
