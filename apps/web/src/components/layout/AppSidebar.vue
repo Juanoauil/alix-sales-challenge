@@ -3,7 +3,6 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 
 // ADR-F7: localStorage persistence for collapse state
@@ -34,9 +33,6 @@ function toggle() {
   collapsed.value = !collapsed.value
   localStorage.setItem(STORAGE_KEY, String(collapsed.value))
 }
-
-// Expose toggle for AppLayout header button
-defineExpose({ toggle })
 
 async function handleLogout(): Promise<void> {
   // Spec: "MUST delegate to useAuthStore().logout()"
@@ -70,8 +66,8 @@ function isActive(to: string): boolean {
     :style="{ width: collapsed ? '64px' : '280px' }"
     aria-label="Main navigation"
   >
-    <!-- Brand / toggle header -->
-    <div class="flex items-center h-14 px-sm shrink-0" :class="collapsed ? 'justify-center' : 'justify-between px-md'">
+    <!-- Brand / toggle header — h-14 with border-b matches AppLayout header exactly (1px border inside the height box, not stacked below). -->
+    <div class="flex items-center h-14 px-sm shrink-0 border-b border-outline-variant" :class="collapsed ? 'justify-center' : 'justify-between px-md'">
       <span v-if="!collapsed" class="text-headline-md text-on-surface font-semibold truncate">Alix</span>
       <button
         @click="toggle"
@@ -84,8 +80,6 @@ function isActive(to: string): boolean {
         </svg>
       </button>
     </div>
-
-    <Separator />
 
     <!-- Nav items -->
     <nav class="flex-1 overflow-y-auto py-sm" aria-label="Primary navigation">

@@ -32,11 +32,13 @@ class SaleController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $perPage = min($request->integer('per_page', 15), 200);
+
         $sales = Sale::with(['client' => fn ($q) => $q->withTrashed()])
             ->when($request->client_id, fn ($q, $v) => $q->where('client_id', $v))
             ->when($request->date_from, fn ($q, $v) => $q->whereDate('sale_date', '>=', $v))
             ->when($request->date_to, fn ($q, $v) => $q->whereDate('sale_date', '<=', $v))
-            ->paginate(15);
+            ->paginate($perPage);
 
         return SaleResource::collection($sales);
     }

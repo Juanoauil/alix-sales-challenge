@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateServiceRequest;
 use App\Http\Resources\ServiceResource;
 use App\Models\Service;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -16,12 +17,14 @@ class ServiceController extends Controller
     /**
      * Display a paginated listing of services.
      * ADR-B9: eager-loads requiredProduct to prevent N+1 on the AG Grid product-name column.
-     * ADR-B8: paginate(15); frontend overrides per_page=200 for demo data.
+     * ADR-B8: paginate defaults to 15; frontend can override via ?per_page= (capped at 200).
      */
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
+        $perPage = min($request->integer('per_page', 15), 200);
+
         return ServiceResource::collection(
-            Service::with('requiredProduct')->paginate(15)
+            Service::with('requiredProduct')->paginate($perPage)
         );
     }
 

@@ -20,14 +20,12 @@ class InsufficientStockException extends RuntimeException implements Responsable
         public readonly Product $product,
         public readonly int $demand
     ) {
-        parent::__construct(
-            "Insufficient stock for {$this->product->name} (have {$this->product->stock}, need {$this->demand})"
-        );
+        parent::__construct($this->buildMessage());
     }
 
     public function toResponse($request): JsonResponse
     {
-        $message = "Insufficient stock for {$this->product->name} (have {$this->product->stock}, need {$this->demand})";
+        $message = $this->buildMessage();
 
         return response()->json([
             'message' => $message,
@@ -35,5 +33,19 @@ class InsufficientStockException extends RuntimeException implements Responsable
                 'items' => [$message],
             ],
         ], 422);
+    }
+
+    /**
+     * Two variants: fully out of stock vs. partial availability.
+     * Both mention that the product list has moved on, since the frontend
+     * refreshes on 422.items and the user may be confused by the change.
+     */
+    private function buildMessage(): string
+    {
+        if ($this->product->stock === 0) {
+            return "{$this->product->name} is out of stock. The product list was refreshed — please pick another item.";
+        }
+
+        return "Only {$this->product->stock} unit(s) of {$this->product->name} left in stock, but {$this->demand} were requested. Please reduce the quantity.";
     }
 }

@@ -140,10 +140,13 @@ const grandTotal = computed(() =>
 )
 
 // ── Lifecycle ────────────────────────────────────────────────────────────────
+// Always re-fetch products & services on mount — stock can be stale from a
+// previous sale, and showing "Nafta (stock: 5)" when backend says 0 is worse
+// than a small extra request. Clients don't decay, so cache them.
 onMounted(() => {
   if (clientsStore.items.length === 0) clientsStore.list()
-  if (productsStore.items.length === 0) productsStore.list()
-  if (servicesStore.items.length === 0) servicesStore.list()
+  productsStore.list()
+  servicesStore.list()
 })
 
 // ── Submit ───────────────────────────────────────────────────────────────────
@@ -179,12 +182,25 @@ const onSubmit = handleSubmit(async (values) => {
       response?: { status?: number; data?: { errors?: Record<string, string[]>; message?: string } }
     }
     if (axiosErr.response?.status === 422 && axiosErr.response.data?.errors) {
+      const backendErrors = axiosErr.response.data.errors
+      // Stock errors come back as `errors.items` from the backend. When we set
+      // them into the form's items field AND show the backend `message` in the
+      // top banner, the user sees the same sentence twice. Route the message
+      // to a single surface: top banner only.
       const fieldErrors: Record<string, string> = {}
-      for (const [field, messages] of Object.entries(axiosErr.response.data.errors)) {
+      for (const [field, messages] of Object.entries(backendErrors)) {
+        if (field === 'items') continue // shown in top banner instead
         fieldErrors[field] = Array.isArray(messages) ? messages[0] : messages
       }
       setErrors(fieldErrors)
       submitError.value = axiosErr.response.data.message ?? 'Validation failed.'
+
+      // Stock is the only reason `items` gets rejected by the backend, and it
+      // means our cached stock is stale. Refresh so the select drops back into
+      // the "out of stock" greyed state and the header numbers are honest.
+      if ('items' in backendErrors) {
+        productsStore.list()
+      }
     } else {
       submitError.value = 'Could not create sale. Please try again.'
     }

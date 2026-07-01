@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -15,11 +16,13 @@ class ProductController extends Controller
 {
     /**
      * Display a paginated listing of products.
-     * ADR-B8: paginate(15); frontend overrides per_page=200 for demo.
+     * ADR-B8: paginate defaults to 15; frontend can override via ?per_page= (capped at 200).
      */
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
-        return ProductResource::collection(Product::paginate(15));
+        $perPage = min($request->integer('per_page', 15), 200);
+
+        return ProductResource::collection(Product::paginate($perPage));
     }
 
     /**
