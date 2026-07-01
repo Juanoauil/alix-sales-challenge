@@ -232,6 +232,7 @@ onMounted(() => {
         :default-col-def="defaultColDef"
         :pagination="true"
         :pagination-page-size="15"
+        :pagination-page-size-selector="[15, 25, 50, 100]"
         :loading="salesStore.loading"
         row-model-type="clientSide"
         @row-clicked="(event) => openDetail(event.data.id)"

@@ -244,6 +244,7 @@ onMounted(() => {
         :default-col-def="defaultColDef"
         :pagination="true"
         :pagination-page-size="15"
+        :pagination-page-size-selector="[15, 25, 50, 100]"
         :loading="servicesStore.loading"
         row-model-type="clientSide"
         @grid-ready="onGridReady"

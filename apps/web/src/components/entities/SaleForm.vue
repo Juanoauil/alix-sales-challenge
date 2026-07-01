@@ -68,8 +68,18 @@ const lineItems = ref<LineItemRow[]>([
   { _type: 'product', selectedId: '', quantity: 1 },
 ])
 
+// Gates display of `errors.items` until the user has interacted with at least
+// one line row. The form starts with a placeholder row (selectedId: '') that is
+// technically invalid (XOR fails on both nulls), but showing that error before
+// the user has done anything is hostile UX. Flips to true on any row change.
+const itemsTouched = ref(false)
+function markItemsTouched() {
+  itemsTouched.value = true
+}
+
 function addRow() {
   lineItems.value.push({ _type: 'product', selectedId: '', quantity: 1 })
+  itemsTouched.value = true
 }
 
 function removeRow(index: number) {
@@ -112,6 +122,19 @@ function getSubtotal(row: LineItemRow): number {
   return getUnitPrice(row) * (row.quantity || 0)
 }
 
+// Client-side stock check for product rows. Returns a localized message when
+// quantity exceeds the selected product's stock; null otherwise. The backend
+// still re-validates inside the sale transaction — this is a UX layer, not the
+// source of truth. Skips services (no stock concept) and unselected rows.
+function getStockError(row: LineItemRow): string | null {
+  if (row._type !== 'product' || !row.selectedId) return null
+  const p = productsStore.items.find((x) => x.id === Number(row.selectedId))
+  if (!p) return null
+  if (p.stock === 0) return 'Out of stock — pick another product'
+  if (row.quantity > p.stock) return `Only ${p.stock} in stock — reduce quantity`
+  return null
+}
+
 const grandTotal = computed(() =>
   lineItems.value.reduce((sum, row) => sum + getSubtotal(row), 0)
 )
@@ -124,6 +147,13 @@ onMounted(() => {
 })
 
 // ── Submit ───────────────────────────────────────────────────────────────────
+// Wraps the Vee-Validate submit handler so the items-level error always becomes
+// visible when the user attempts to submit, even if they never touched a row.
+async function handleFormSubmit() {
+  itemsTouched.value = true
+  await onSubmit()
+}
+
 const onSubmit = handleSubmit(async (values) => {
   submitError.value = null
 
@@ -163,7 +193,7 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <form class="flex flex-col gap-y-md" @submit.prevent="onSubmit">
+  <form class="flex flex-col gap-y-md" @submit.prevent="handleFormSubmit">
     <!-- Top-level API error banner -->
     <div
       v-if="submitError"
@@ -221,8 +251,10 @@ const onSubmit = handleSubmit(async (values) => {
         </Button>
       </div>
 
-      <!-- Items-level validation error (e.g. missing product/service, qty < 1) -->
-      <p v-if="errors.items" class="text-xs text-error mb-sm">
+      <!-- Items-level validation error (e.g. missing product/service, qty < 1).
+           Gated by itemsTouched so the initial placeholder row doesn't yell at the
+           user before they've done anything. -->
+      <p v-if="errors.items && itemsTouched" class="text-xs text-error mb-sm">
         {{ errors.items }}
       </p>
 
@@ -239,7 +271,7 @@ const onSubmit = handleSubmit(async (values) => {
               :name="`type-${index}`"
               value="product"
               v-model="row._type"
-              @change="row.selectedId = ''"
+              @change="row.selectedId = ''; markItemsTouched()"
             />
             Product
           </label>
@@ -249,7 +281,7 @@ const onSubmit = handleSubmit(async (values) => {
               :name="`type-${index}`"
               value="service"
               v-model="row._type"
-              @change="row.selectedId = ''"
+              @change="row.selectedId = ''; markItemsTouched()"
             />
             Service
           </label>
@@ -258,7 +290,7 @@ const onSubmit = handleSubmit(async (values) => {
         <!-- Item selector — full width to fit in 28rem drawer -->
         <Select
           :model-value="row.selectedId"
-          @update:model-value="(v) => { row.selectedId = String(v ?? '') }"
+          @update:model-value="(v) => { row.selectedId = String(v ?? ''); markItemsTouched() }"
         >
           <SelectTrigger class="h-9 text-sm">
             <SelectValue :placeholder="row._type === 'product' ? 'Select product' : 'Select service'" />
@@ -269,8 +301,9 @@ const onSubmit = handleSubmit(async (values) => {
                 v-for="p in productsStore.items"
                 :key="p.id"
                 :value="String(p.id)"
+                :disabled="p.stock === 0"
               >
-                {{ p.name }} (stock: {{ p.stock }})
+                {{ p.name }} (stock: {{ p.stock }})<span v-if="p.stock === 0" class="text-error ml-xs">— out of stock</span>
               </SelectItem>
             </template>
             <template v-else>
@@ -295,6 +328,7 @@ const onSubmit = handleSubmit(async (values) => {
               type="number"
               min="1"
               class="h-8 text-sm text-right"
+              @input="markItemsTouched"
             />
           </div>
 
@@ -328,6 +362,13 @@ const onSubmit = handleSubmit(async (values) => {
           </button>
           <div v-else class="h-8 w-8" />
         </div>
+
+        <!-- Per-row stock error — only for product rows when quantity > stock.
+             Backend still re-validates; this is purely UX so the user catches
+             the problem in the right place instead of a generic top banner. -->
+        <p v-if="getStockError(row)" class="text-xs text-error">
+          {{ getStockError(row) }}
+        </p>
       </div>
 
       <!-- Grand total -->
