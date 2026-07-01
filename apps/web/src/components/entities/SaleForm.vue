@@ -151,6 +151,32 @@ const grandTotal = computed(() =>
   lineItems.value.reduce((sum, row) => sum + getSubtotal(row), 0)
 )
 
+// toFixed switches to exponential notation for values >= 1e21, which surfaces
+// ugly "1.5e+40" strings in the UI whenever a user pastes/scrolls a huge qty
+// before the Zod max kicks in. toLocaleString formats fixed-point at any scale.
+function formatMoney(n: number): string {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+// HTML5 max/min don't clamp while typing — they only flag validity on submit,
+// so a pasted or typed 13-digit number sails past v-model.number, becomes a
+// non-safe-integer, and Zod fails on `.int()` (wrong error) with a garbage
+// subtotal display. Clamp on input so the model NEVER sees out-of-range values.
+// Vue re-syncs the DOM back to the clamped value on the next render.
+const QTY_MAX = 999999
+function onQtyChange(row: LineItemRow, value: string | number | null | undefined) {
+  markItemsTouched()
+  // Allow empty while typing — vee-validate will surface the required error
+  // on submit; forcing a value here would fight the user mid-edit.
+  if (value === '' || value === null || value === undefined) {
+    row.quantity = 0
+    return
+  }
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return
+  row.quantity = Math.max(1, Math.min(QTY_MAX, Math.floor(parsed)))
+}
+
 // ── Lifecycle ────────────────────────────────────────────────────────────────
 // Always re-fetch products & services on mount — stock can be stale from a
 // previous sale, and showing "Nafta (stock: 5)" when backend says 0 is worse
@@ -357,11 +383,13 @@ const onSubmit = handleSubmit(async (values) => {
           <div class="flex flex-col gap-xs">
             <span class="text-xs text-on-surface-variant">Qty</span>
             <Input
-              v-model.number="row.quantity"
+              :model-value="row.quantity"
               type="number"
               min="1"
+              max="999999"
+              step="1"
               class="h-8 text-sm text-right"
-              @input="markItemsTouched"
+              @update:model-value="(v) => onQtyChange(row, v)"
             />
           </div>
 
@@ -369,7 +397,7 @@ const onSubmit = handleSubmit(async (values) => {
           <div class="flex flex-col gap-xs">
             <span class="text-xs text-on-surface-variant">Price</span>
             <span class="h-8 flex items-center justify-end text-sm text-on-surface-variant px-sm border border-outline-variant rounded-md bg-surface-container-low">
-              {{ getUnitPrice(row).toFixed(2) }}
+              {{ formatMoney(getUnitPrice(row)) }}
             </span>
           </div>
 
@@ -377,7 +405,7 @@ const onSubmit = handleSubmit(async (values) => {
           <div class="flex flex-col gap-xs">
             <span class="text-xs text-on-surface-variant">Subtotal</span>
             <span class="h-8 flex items-center justify-end text-sm font-medium text-on-surface px-sm border border-outline-variant rounded-md bg-surface-container-low">
-              {{ getSubtotal(row).toFixed(2) }}
+              {{ formatMoney(getSubtotal(row)) }}
             </span>
           </div>
 
@@ -408,7 +436,7 @@ const onSubmit = handleSubmit(async (values) => {
       <div class="flex justify-end items-center gap-sm pt-xs border-t border-outline-variant">
         <span class="text-label-md text-on-surface-variant">Total</span>
         <span class="text-headline-sm text-on-surface font-semibold">
-          {{ grandTotal.toFixed(2) }}
+          {{ formatMoney(grandTotal) }}
         </span>
       </div>
     </div>

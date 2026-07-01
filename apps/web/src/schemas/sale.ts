@@ -9,7 +9,11 @@ const lineItemSchema = z
   .object({
     product_id: z.coerce.number().int().positive().nullable(),
     service_id: z.coerce.number().int().positive().nullable(),
-    quantity: z.coerce.number().int().min(1, { message: 'Quantity must be at least 1' }),
+    quantity: z.coerce
+      .number()
+      .int({ message: 'Quantity must be a whole number' })
+      .min(1, { message: 'Quantity must be at least 1' })
+      .max(999999, { message: 'Quantity is too large' }),
   })
   .refine((v) => (v.product_id !== null) !== (v.service_id !== null), {
     message: 'Please select an item for each line',
