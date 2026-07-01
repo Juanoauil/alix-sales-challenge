@@ -27,7 +27,11 @@ class ServiceResource extends JsonResource
             'required_product'    => $this->whenLoaded(
                 'requiredProduct',
                 fn () => $this->requiredProduct !== null
-                    ? ['id' => $this->requiredProduct->id, 'name' => $this->requiredProduct->name]
+                    ? [
+                        'id'    => $this->requiredProduct->id,
+                        'name'  => $this->requiredProduct->name,
+                        'stock' => $this->requiredProduct->stock,
+                    ]
                     : null
             ),
             'created_at'          => $this->created_at,

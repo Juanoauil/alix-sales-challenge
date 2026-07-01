@@ -95,15 +95,16 @@ class ServiceControllerTest extends TestCase
                  ->assertJsonPath('required_product.id', $product->id);
     }
 
-    public function test_authenticated_user_can_create_service_without_product(): void
+    public function test_create_without_required_product_returns_422(): void
     {
+        // required_product_id is mandatory — a service must be tied to a product.
         $response = $this->actingAs($this->user)->postJson('/api/services', [
             'name'  => 'Consulting',
             'price' => '200.00',
         ]);
 
-        $response->assertStatus(201)
-                 ->assertJsonPath('required_product', null);
+        $response->assertStatus(422)
+                 ->assertJsonValidationErrors(['required_product_id']);
     }
 
     public function test_create_without_name_returns_422(): void
@@ -180,8 +181,9 @@ class ServiceControllerTest extends TestCase
     // Update
     // -----------------------------------------------------------------------
 
-    public function test_can_update_required_product_id_to_null(): void
+    public function test_cannot_update_required_product_id_to_null(): void
     {
+        // Detaching the product is no longer allowed — required_product_id is mandatory.
         $product = Product::factory()->create();
         $service = Service::factory()->create(['required_product_id' => $product->id]);
 
@@ -189,9 +191,8 @@ class ServiceControllerTest extends TestCase
             'required_product_id' => null,
         ]);
 
-        $response->assertStatus(200)
-                 ->assertJsonPath('required_product', null)
-                 ->assertJsonPath('required_product_id', null);
+        $response->assertStatus(422)
+                 ->assertJsonValidationErrors(['required_product_id']);
     }
 
     public function test_update_with_soft_deleted_product_fk_returns_422(): void

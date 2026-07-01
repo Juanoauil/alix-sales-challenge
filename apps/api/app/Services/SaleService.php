@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ClientProductPurchaseCapExceededException;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\ThreeClientsCapExceededException;
 use App\Models\Product;
@@ -57,9 +58,8 @@ class SaleService
                 ->get()
                 ->keyBy('id');
 
-            $indirectProductIds = $services
-                ->pluck('required_product_id')
-                ->filter(); // remove nulls (services without required_product_id)
+            // required_product_id is mandatory on services — no null filter needed.
+            $indirectProductIds = $services->pluck('required_product_id');
 
             $allProductIds = $directProductIds
                 ->merge($indirectProductIds)
@@ -83,11 +83,9 @@ class SaleService
                     $pid = (int) $line['product_id'];
                     $demandPerProduct[$pid] = ($demandPerProduct[$pid] ?? 0) + (int) $line['quantity'];
                 } elseif (($line['service_id'] ?? null) !== null) {
-                    $service = $services[(int) $line['service_id']] ?? null;
-                    if ($service && $service->required_product_id !== null) {
-                        $pid = (int) $service->required_product_id;
-                        $demandPerProduct[$pid] = ($demandPerProduct[$pid] ?? 0) + (int) $line['quantity'];
-                    }
+                    $service = $services[(int) $line['service_id']];
+                    $pid = (int) $service->required_product_id;
+                    $demandPerProduct[$pid] = ($demandPerProduct[$pid] ?? 0) + (int) $line['quantity'];
                 }
             }
 
@@ -115,6 +113,32 @@ class SaleService
 
                 if ($distinctClients->count() >= 3 && ! $clientAlreadyIn) {
                     throw new ThreeClientsCapExceededException($product);
+                }
+            }
+
+            // ── Step 4b: Validate: same client cannot buy the same product more than 3 times per day ──
+            // Counts distinct EXISTING sales for this client on this date that touch
+            // the product — either directly (sale_items.product_id) OR indirectly
+            // through a service whose required_product_id matches. The current sale
+            // in progress is NOT counted yet; we throw when existing >= 3 (this would be the 4th).
+            foreach ($demandPerProduct as $productId => $_) {
+                /** @var Product $product */
+                $product = $products[$productId];
+
+                $existingSales = SaleItem::query()
+                    ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                    ->leftJoin('services', 'services.id', '=', 'sale_items.service_id')
+                    ->where('sales.client_id', $clientId)
+                    ->whereDate('sales.sale_date', $saleDate)
+                    ->where(function ($q) use ($productId) {
+                        $q->where('sale_items.product_id', $productId)
+                          ->orWhere('services.required_product_id', $productId);
+                    })
+                    ->distinct()
+                    ->count('sales.id');
+
+                if ($existingSales >= 3) {
+                    throw new ClientProductPurchaseCapExceededException($product);
                 }
             }
 

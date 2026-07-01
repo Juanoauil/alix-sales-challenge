@@ -191,12 +191,13 @@ class SaleControllerTest extends TestCase
         $this->assertEquals(3, $product->fresh()->stock);
     }
 
-    // ── §10.8 — Create with service (no required_product) ───────────────────
+    // ── §10.8 — Create with service (service consumes stock from its required product) ────
 
     public function test_create_with_services_201(): void
     {
-        $client  = Client::factory()->create();
-        $service = Service::factory()->create(['price' => '50.00', 'required_product_id' => null]);
+        $client         = Client::factory()->create();
+        $servicesProduct = Product::factory()->create(['stock' => 10, 'price' => '5.00']);
+        $service        = Service::factory()->create(['price' => '50.00', 'required_product_id' => $servicesProduct->id]);
 
         $payload = [
             'client_id' => $client->id,
@@ -215,15 +216,18 @@ class SaleControllerTest extends TestCase
         $this->assertNull($items[0]['product_id']);
         $this->assertEquals($service->id, $items[0]['service_id']);
         $this->assertEquals($service->name, $items[0]['item_name']);
+        // Selling the service consumed 1 unit from its required product.
+        $this->assertEquals(9, $servicesProduct->fresh()->stock);
     }
 
     // ── §10.9 — Create mixed product + service ───────────────────────────────
 
     public function test_create_mixed_201(): void
     {
-        $client  = Client::factory()->create();
-        $product = Product::factory()->create(['stock' => 10, 'price' => '15.00']);
-        $service = Service::factory()->create(['price' => '30.00', 'required_product_id' => null]);
+        $client          = Client::factory()->create();
+        $product         = Product::factory()->create(['stock' => 10, 'price' => '15.00']);
+        $servicesProduct = Product::factory()->create(['stock' => 10, 'price' => '5.00']);
+        $service         = Service::factory()->create(['price' => '30.00', 'required_product_id' => $servicesProduct->id]);
 
         $payload = [
             'client_id' => $client->id,
@@ -400,6 +404,124 @@ class SaleControllerTest extends TestCase
 
         // Stock unchanged from our direct inserts above
         $this->assertEquals(100, $product->fresh()->stock);
+    }
+
+    // ── same-client / same-product / same-day cap (3 max) ────────────────────
+
+    public function test_same_client_4th_purchase_of_same_product_returns_422(): void
+    {
+        $client   = Client::factory()->create();
+        $product  = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
+        $saleDate = '2026-06-01';
+
+        // 3 previous sales from THIS SAME client for the same product on the same day.
+        for ($i = 1; $i <= 3; $i++) {
+            $sale = Sale::factory()->create([
+                'client_id'      => $client->id,
+                'sale_date'      => $saleDate,
+                'daily_sequence' => $i,
+                'total'          => '10.00',
+            ]);
+            SaleItem::factory()->create([
+                'sale_id'    => $sale->id,
+                'product_id' => $product->id,
+                'service_id' => null,
+                'item_name'  => $product->name,
+                'quantity'   => 1,
+                'unit_price' => '10.00',
+                'subtotal'   => '10.00',
+            ]);
+        }
+
+        // 4th purchase attempt from same client, same product, same day → 422
+        $payload = [
+            'client_id' => $client->id,
+            'sale_date' => $saleDate,
+            'items'     => [['product_id' => $product->id, 'service_id' => null, 'quantity' => 1]],
+        ];
+
+        $response = $this->actingAs($this->user)->postJson('/api/sales', $payload);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('3 times today', $response->json('message'));
+        $this->assertEquals(100, $product->fresh()->stock); // no decrement
+    }
+
+    public function test_same_client_3_purchases_of_same_product_still_allowed(): void
+    {
+        $client   = Client::factory()->create();
+        $product  = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
+        $saleDate = '2026-06-01';
+
+        // Prior 2 sales of the same product for the same client — a 3rd one is fine.
+        for ($i = 1; $i <= 2; $i++) {
+            $sale = Sale::factory()->create([
+                'client_id'      => $client->id,
+                'sale_date'      => $saleDate,
+                'daily_sequence' => $i,
+                'total'          => '10.00',
+            ]);
+            SaleItem::factory()->create([
+                'sale_id'    => $sale->id,
+                'product_id' => $product->id,
+                'service_id' => null,
+                'item_name'  => $product->name,
+                'quantity'   => 1,
+                'unit_price' => '10.00',
+                'subtotal'   => '10.00',
+            ]);
+        }
+
+        $payload = [
+            'client_id' => $client->id,
+            'sale_date' => $saleDate,
+            'items'     => [['product_id' => $product->id, 'service_id' => null, 'quantity' => 1]],
+        ];
+
+        $response = $this->actingAs($this->user)->postJson('/api/sales', $payload);
+
+        $response->assertStatus(201);
+    }
+
+    public function test_same_client_cap_counts_service_lines_via_required_product(): void
+    {
+        // Buying a service that requires product P counts against the same
+        // "3 purchases of P per client per day" cap as buying P directly.
+        $client   = Client::factory()->create();
+        $product  = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
+        $service  = Service::factory()->create(['price' => '20.00', 'required_product_id' => $product->id]);
+        $saleDate = '2026-06-01';
+
+        // 3 prior sales via the service (each pulls stock from `product`).
+        for ($i = 1; $i <= 3; $i++) {
+            $sale = Sale::factory()->create([
+                'client_id'      => $client->id,
+                'sale_date'      => $saleDate,
+                'daily_sequence' => $i,
+                'total'          => '20.00',
+            ]);
+            SaleItem::factory()->create([
+                'sale_id'    => $sale->id,
+                'product_id' => null,
+                'service_id' => $service->id,
+                'item_name'  => $service->name,
+                'quantity'   => 1,
+                'unit_price' => '20.00',
+                'subtotal'   => '20.00',
+            ]);
+        }
+
+        // 4th attempt — buying the product DIRECTLY should still be rejected.
+        $payload = [
+            'client_id' => $client->id,
+            'sale_date' => $saleDate,
+            'items'     => [['product_id' => $product->id, 'service_id' => null, 'quantity' => 1]],
+        ];
+
+        $response = $this->actingAs($this->user)->postJson('/api/sales', $payload);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('3 times today', $response->json('message'));
     }
 
     // ── §10.17 — Service required product unavailable → 422 ─────────────────

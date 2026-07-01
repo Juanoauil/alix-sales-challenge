@@ -23,11 +23,10 @@ import {
 //
 // CRITICAL GUARD: useProductsStore items may be empty when the user navigates
 // directly to /services without visiting /products first. We hydrate on mount
-// if the store is empty (spec requirement — "Product dropdown shows only active products").
+// if the store is empty.
 //
-// Select component quirk: SelectRoot converts modelValue to String internally (Reka UI).
-// We manage required_product_id as a string in the Select ("null" string for "none") and
-// convert to number|null when building the payload.
+// required_product_id is mandatory. The Select uses '' as the empty placeholder
+// and a stringified product id otherwise (Reka UI Select coerces to string).
 
 interface Props {
   mode: 'create' | 'edit'
@@ -45,11 +44,10 @@ const productsStore = useProductsStore()
 // Top-level API error (not field-level — e.g. 500 or generic 422 message)
 const submitError = ref<string | null>(null)
 
-// Local ref for the Select value — we use a string because Reka UI Select emits strings.
-// We use the sentinel "none" to represent null (no product selected).
-const selectedProductId = ref<string>('none')
+// Local ref for the Select value — stringified product id, or '' when unset.
+const selectedProductId = ref<string>('')
 
-const { handleSubmit, resetForm, setErrors, defineField, errors } = useForm({
+const { handleSubmit, resetForm, setErrors, setFieldValue, defineField, errors } = useForm({
   validationSchema: toTypedSchema(serviceSchema),
 })
 
@@ -79,24 +77,26 @@ watch(
     })
     // Sync the Select's local string ref
     selectedProductId.value =
-      data?.required_product_id != null ? String(data.required_product_id) : 'none'
+      data?.required_product_id != null ? String(data.required_product_id) : ''
     submitError.value = null
   },
   { immediate: true },
 )
 
+// Keep the Vee-Validate field in sync with the Select ref so Zod validation
+// runs against the current selection (not the initial empty string).
+watch(selectedProductId, (v) => {
+  setFieldValue('required_product_id', v ? Number(v) : (undefined as unknown as number))
+})
+
 const onSubmit = handleSubmit(async (values) => {
   submitError.value = null
-
-  // Convert the Select string back to number|null for the payload.
-  const resolvedProductId =
-    selectedProductId.value !== 'none' ? Number(selectedProductId.value) : null
 
   const payload: ServicePayload = {
     name: values.name,
     description: values.description ?? null,
     price: values.price,
-    required_product_id: resolvedProductId,
+    required_product_id: values.required_product_id,
   }
 
   try {
@@ -185,23 +185,19 @@ const onSubmit = handleSubmit(async (values) => {
       <FormMessage>{{ errors.price }}</FormMessage>
     </FormItem>
 
-    <!-- Required Product (optional Select dropdown) -->
-    <!-- Sources from useProductsStore.items — only non-deleted products (no soft-deleted rows in store). -->
-    <!-- "none" sentinel = null FK — submitting with no selection sends null to backend. -->
+    <!-- Required Product (mandatory) -->
+    <!-- Sources from useProductsStore.items — only non-deleted products. -->
     <FormItem>
-      <FormLabel>Required Product</FormLabel>
+      <FormLabel>Required Product <span class="text-error">*</span></FormLabel>
       <FormControl>
         <Select
           :model-value="selectedProductId"
-          @update:model-value="(v) => { selectedProductId = String(v ?? 'none') }"
+          @update:model-value="(v) => { selectedProductId = String(v ?? '') }"
         >
           <SelectTrigger :class="errors.required_product_id ? 'border-error' : ''">
-            <SelectValue placeholder="None (no required product)" />
+            <SelectValue placeholder="Select a product" />
           </SelectTrigger>
           <SelectContent>
-            <!-- "None" option — maps to null FK -->
-            <SelectItem value="none">None</SelectItem>
-            <!-- Active products from store -->
             <SelectItem
               v-for="product in productsStore.items"
               :key="product.id"

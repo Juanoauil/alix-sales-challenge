@@ -421,8 +421,10 @@ class DashboardControllerTest extends TestCase
             ]);
         }
 
-        // 2 service lines (product_id IS NULL)
-        $service = Service::factory()->create(['required_product_id' => null]);
+        // 2 service lines (product_id IS NULL) — service still needs a required_product,
+        // but this dashboard test builds SaleItems directly (bypassing SaleService),
+        // so no stock is decremented for that product.
+        $service = Service::factory()->create();
         for ($i = 4; $i <= 5; $i++) {
             $sale = Sale::factory()->create([
                 'client_id'      => $client->id,

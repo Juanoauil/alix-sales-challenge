@@ -12,7 +12,7 @@ const lineItemSchema = z
     quantity: z.coerce.number().int().min(1, { message: 'Quantity must be at least 1' }),
   })
   .refine((v) => (v.product_id !== null) !== (v.service_id !== null), {
-    message: 'Each line must be either a product or a service',
+    message: 'Please select an item for each line',
   })
 
 /**

@@ -266,7 +266,7 @@ onMounted(() => {
           <DialogDescription>
             Are you sure you want to delete
             <strong>{{ productToDelete?.name }}</strong>?
-            This action can be reversed by an administrator.
+            This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter class="flex justify-end gap-x-sm pt-md">

@@ -18,10 +18,9 @@ class UpdateServiceRequest extends FormRequest
             'name'                => ['sometimes', 'required', 'string', 'max:255'],
             'description'         => ['sometimes', 'nullable', 'string'],
             'price'               => ['sometimes', 'numeric', 'min:0'],
-            // sometimes + nullable: allows PATCH to set required_product_id to null (detach).
-            // Rule::exists with whereNull('deleted_at') — same reasoning as StoreServiceRequest:
-            // string 'exists:products,id' bypasses SoftDeletes scope; trashed Products must return 422.
-            'required_product_id' => ['sometimes', 'nullable', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            // sometimes + required: PATCH may omit the field, but if present it MUST be a valid product id.
+            // Detaching via null is no longer allowed — every service is tied to a product.
+            'required_product_id' => ['sometimes', 'required', Rule::exists('products', 'id')->whereNull('deleted_at')],
         ];
     }
 }

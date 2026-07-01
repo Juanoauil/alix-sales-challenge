@@ -122,16 +122,28 @@ function getSubtotal(row: LineItemRow): number {
   return getUnitPrice(row) * (row.quantity || 0)
 }
 
-// Client-side stock check for product rows. Returns a localized message when
-// quantity exceeds the selected product's stock; null otherwise. The backend
-// still re-validates inside the sale transaction — this is a UX layer, not the
-// source of truth. Skips services (no stock concept) and unselected rows.
+// Client-side stock check. For product rows: check the product itself.
+// For service rows: check the service's required product (services consume
+// stock from their required product). Backend still re-validates inside the
+// transaction — this is a UX layer only.
 function getStockError(row: LineItemRow): string | null {
-  if (row._type !== 'product' || !row.selectedId) return null
-  const p = productsStore.items.find((x) => x.id === Number(row.selectedId))
-  if (!p) return null
-  if (p.stock === 0) return 'Out of stock — pick another product'
-  if (row.quantity > p.stock) return `Only ${p.stock} in stock — reduce quantity`
+  if (!row.selectedId) return null
+  const id = Number(row.selectedId)
+
+  if (row._type === 'product') {
+    const p = productsStore.items.find((x) => x.id === id)
+    if (!p) return null
+    if (p.stock === 0) return 'Out of stock — pick another product'
+    if (row.quantity > p.stock) return `Only ${p.stock} in stock — reduce quantity`
+    return null
+  }
+
+  // service row
+  const s = servicesStore.items.find((x) => x.id === id)
+  const stock = s?.required_product?.stock ?? null
+  if (stock === null) return null
+  if (stock === 0) return 'Required product is out of stock — pick another service'
+  if (row.quantity > stock) return `Only ${stock} in stock for the required product — reduce quantity`
   return null
 }
 
@@ -287,7 +299,7 @@ const onSubmit = handleSubmit(async (values) => {
               :name="`type-${index}`"
               value="product"
               v-model="row._type"
-              @change="row.selectedId = ''; markItemsTouched()"
+              @change="row.selectedId = ''"
             />
             Product
           </label>
@@ -297,7 +309,7 @@ const onSubmit = handleSubmit(async (values) => {
               :name="`type-${index}`"
               value="service"
               v-model="row._type"
-              @change="row.selectedId = ''; markItemsTouched()"
+              @change="row.selectedId = ''"
             />
             Service
           </label>
@@ -327,8 +339,13 @@ const onSubmit = handleSubmit(async (values) => {
                 v-for="s in servicesStore.items"
                 :key="s.id"
                 :value="String(s.id)"
+                :disabled="(s.required_product?.stock ?? 0) === 0"
               >
                 {{ s.name }}
+                <span v-if="s.required_product" class="text-on-surface-variant text-xs">
+                  (stock: {{ s.required_product.stock }})
+                </span>
+                <span v-if="(s.required_product?.stock ?? 0) === 0" class="text-error ml-xs">— out of stock</span>
               </SelectItem>
             </template>
           </SelectContent>

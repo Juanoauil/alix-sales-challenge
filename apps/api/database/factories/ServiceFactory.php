@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -28,9 +29,8 @@ class ServiceFactory extends Factory
 
     /**
      * Define the model's default state.
-     * Note: required_product_id is NOT Faker-generated here.
-     * Callers (Seeder, tests) must set it explicitly — either a valid Product id or null.
-     * This keeps the factory pure and avoids implicit FK resolution.
+     * required_product_id defaults to a new Product created via factory — services
+     * are mandatorily tied to a product. Tests may override with `->create(['required_product_id' => $existingId])`.
      * Price range $5–$500 is USD-realistic for services.
      *
      * @return array<string, mixed>
@@ -41,7 +41,7 @@ class ServiceFactory extends Factory
             'name'                => fake()->randomElement(self::ARG_SERVICE_NAMES),
             'description'         => fake()->boolean(50) ? fake()->sentence() : null,
             'price'               => fake()->randomFloat(2, 5, 500),
-            'required_product_id' => null,
+            'required_product_id' => Product::factory(),
         ];
     }
 }

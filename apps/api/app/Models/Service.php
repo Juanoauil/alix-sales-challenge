@@ -40,9 +40,9 @@ class Service extends Model
     }
 
     /**
-     * The Product this service requires (optional FK — ADR-B5).
-     * Returns null when required_product_id is null OR when the Product is soft-deleted
-     * (Eloquent default scope excludes trashed records from eager-load).
+     * The Product this service requires. Mandatory — a service can only be sold
+     * while its product has stock. Eager-loading may still return null when the
+     * Product is soft-deleted (Eloquent default scope excludes trashed records).
      */
     public function requiredProduct(): BelongsTo
     {
