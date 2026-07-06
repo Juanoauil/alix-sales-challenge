@@ -14,10 +14,7 @@ use Illuminate\Http\Response;
 
 class ProductController extends Controller
 {
-    /**
-     * Display a paginated listing of products.
-     * ADR-B8: paginate defaults to 15; frontend can override via ?per_page= (capped at 200).
-     */
+    /** ADR-B8: per_page default 15, cap 200. */
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min($request->integer('per_page', 15), 200);
@@ -25,10 +22,7 @@ class ProductController extends Controller
         return ProductResource::collection(Product::paginate($perPage));
     }
 
-    /**
-     * Store a newly created product.
-     * Returns 201 with the created resource (bare JSON — ADR-B7).
-     */
+    /** ADR-B7: bare JSON response, 201. */
     public function store(StoreProductRequest $request): JsonResponse
     {
         $product = Product::create($request->validated());
@@ -38,17 +32,12 @@ class ProductController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Display the specified product.
-     */
     public function show(Product $product): ProductResource
     {
         return new ProductResource($product);
     }
 
-    /**
-     * Update the specified product (PATCH semantics — ADR-B3).
-     */
+    /** ADR-B3: PATCH semantics. */
     public function update(UpdateProductRequest $request, Product $product): ProductResource
     {
         $product->update($request->validated());
@@ -56,10 +45,7 @@ class ProductController extends Controller
         return new ProductResource($product);
     }
 
-    /**
-     * Soft-delete the specified product (ADR-B4).
-     * Returns 204 No Content.
-     */
+    /** ADR-B4: soft-delete, 204. */
     public function destroy(Product $product): Response
     {
         $product->delete();

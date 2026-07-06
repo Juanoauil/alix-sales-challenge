@@ -29,12 +29,12 @@ class StoreSaleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'client_id'          => ['required', 'integer', Rule::exists('clients', 'id')->whereNull('deleted_at')],
-            'sale_date'          => ['required', 'date', 'before_or_equal:today'],
-            'items'              => ['required', 'array', 'min:1'],
+            'client_id' => ['required', 'integer', Rule::exists('clients', 'id')->whereNull('deleted_at')],
+            'sale_date' => ['required', 'date', 'before_or_equal:today'],
+            'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->whereNull('deleted_at'), 'required_without:items.*.service_id'],
             'items.*.service_id' => ['nullable', 'integer', Rule::exists('services', 'id')->whereNull('deleted_at'), 'required_without:items.*.product_id'],
-            'items.*.quantity'   => ['required', 'integer', 'min:1'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
         ];
     }
 }

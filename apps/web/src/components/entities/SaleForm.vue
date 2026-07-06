@@ -54,19 +54,17 @@ const { handleSubmit, setErrors, setFieldValue, defineField, errors } = useForm(
   },
 })
 
-const [clientId, clientIdAttrs] = defineField('client_id')
+const [clientId] = defineField('client_id')
 const [saleDate, saleDateAttrs] = defineField('sale_date')
 
 // ── Dynamic line items ───────────────────────────────────────────────────────
 interface LineItemRow {
   _type: 'product' | 'service'
-  selectedId: string   // string because Select emits strings
+  selectedId: string // string because Select emits strings
   quantity: number
 }
 
-const lineItems = ref<LineItemRow[]>([
-  { _type: 'product', selectedId: '', quantity: 1 },
-])
+const lineItems = ref<LineItemRow[]>([{ _type: 'product', selectedId: '', quantity: 1 }])
 
 // Gates display of `errors.items` until the user has interacted with at least
 // one line row. The form starts with a placeholder row (selectedId: '') that is
@@ -143,13 +141,12 @@ function getStockError(row: LineItemRow): string | null {
   const stock = s?.required_product?.stock ?? null
   if (stock === null) return null
   if (stock === 0) return 'Required product is out of stock — pick another service'
-  if (row.quantity > stock) return `Only ${stock} in stock for the required product — reduce quantity`
+  if (row.quantity > stock)
+    return `Only ${stock} in stock for the required product — reduce quantity`
   return null
 }
 
-const grandTotal = computed(() =>
-  lineItems.value.reduce((sum, row) => sum + getSubtotal(row), 0)
-)
+const grandTotal = computed(() => lineItems.value.reduce((sum, row) => sum + getSubtotal(row), 0))
 
 // toFixed switches to exponential notation for values >= 1e21, which surfaces
 // ugly "1.5e+40" strings in the UI whenever a user pastes/scrolls a huge qty
@@ -262,17 +259,17 @@ const onSubmit = handleSubmit(async (values) => {
       <FormControl>
         <Select
           :model-value="clientId != null ? String(clientId) : ''"
-          @update:model-value="(v) => { clientId = v ? Number(v) : undefined }"
+          @update:model-value="
+            (v) => {
+              clientId = v ? Number(v) : undefined
+            }
+          "
         >
           <SelectTrigger :class="errors.client_id ? 'border-error' : ''">
             <SelectValue placeholder="Select a client" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem
-              v-for="c in clientsStore.items"
-              :key="c.id"
-              :value="String(c.id)"
-            >
+            <SelectItem v-for="c in clientsStore.items" :key="c.id" :value="String(c.id)">
               {{ c.name }}
             </SelectItem>
           </SelectContent>
@@ -300,7 +297,7 @@ const onSubmit = handleSubmit(async (values) => {
     <div>
       <div class="flex items-center justify-between mb-sm">
         <span class="text-label-md text-on-surface font-medium">Line Items</span>
-        <Button type="button" variant="ghost" @click="addRow" class="text-xs h-7 px-sm">
+        <Button type="button" variant="ghost" class="text-xs h-7 px-sm" @click="addRow">
           + Add line
         </Button>
       </div>
@@ -321,20 +318,20 @@ const onSubmit = handleSubmit(async (values) => {
         <div class="flex gap-sm">
           <label class="flex items-center gap-xs text-body-sm cursor-pointer">
             <input
+              v-model="row._type"
               type="radio"
               :name="`type-${index}`"
               value="product"
-              v-model="row._type"
               @change="row.selectedId = ''"
             />
             Product
           </label>
           <label class="flex items-center gap-xs text-body-sm cursor-pointer">
             <input
+              v-model="row._type"
               type="radio"
               :name="`type-${index}`"
               value="service"
-              v-model="row._type"
               @change="row.selectedId = ''"
             />
             Service
@@ -344,10 +341,17 @@ const onSubmit = handleSubmit(async (values) => {
         <!-- Item selector — full width to fit in 28rem drawer -->
         <Select
           :model-value="row.selectedId"
-          @update:model-value="(v) => { row.selectedId = String(v ?? ''); markItemsTouched() }"
+          @update:model-value="
+            (v) => {
+              row.selectedId = String(v ?? '')
+              markItemsTouched()
+            }
+          "
         >
           <SelectTrigger class="h-9 text-sm">
-            <SelectValue :placeholder="row._type === 'product' ? 'Select product' : 'Select service'" />
+            <SelectValue
+              :placeholder="row._type === 'product' ? 'Select product' : 'Select service'"
+            />
           </SelectTrigger>
           <SelectContent>
             <template v-if="row._type === 'product'">
@@ -357,7 +361,11 @@ const onSubmit = handleSubmit(async (values) => {
                 :value="String(p.id)"
                 :disabled="p.stock === 0"
               >
-                {{ p.name }} (stock: {{ p.stock }})<span v-if="p.stock === 0" class="text-error ml-xs">— out of stock</span>
+                {{ p.name }} (stock: {{ p.stock }})<span
+                  v-if="p.stock === 0"
+                  class="text-error ml-xs"
+                  >— out of stock</span
+                >
               </SelectItem>
             </template>
             <template v-else>
@@ -371,7 +379,9 @@ const onSubmit = handleSubmit(async (values) => {
                 <span v-if="s.required_product" class="text-on-surface-variant text-xs">
                   (stock: {{ s.required_product.stock }})
                 </span>
-                <span v-if="(s.required_product?.stock ?? 0) === 0" class="text-error ml-xs">— out of stock</span>
+                <span v-if="(s.required_product?.stock ?? 0) === 0" class="text-error ml-xs"
+                  >— out of stock</span
+                >
               </SelectItem>
             </template>
           </SelectContent>
@@ -396,7 +406,9 @@ const onSubmit = handleSubmit(async (values) => {
           <!-- Unit price (read-only display) -->
           <div class="flex flex-col gap-xs">
             <span class="text-xs text-on-surface-variant">Price</span>
-            <span class="h-8 flex items-center justify-end text-sm text-on-surface-variant px-sm border border-outline-variant rounded-md bg-surface-container-low">
+            <span
+              class="h-8 flex items-center justify-end text-sm text-on-surface-variant px-sm border border-outline-variant rounded-md bg-surface-container-low"
+            >
               {{ formatMoney(getUnitPrice(row)) }}
             </span>
           </div>
@@ -404,7 +416,9 @@ const onSubmit = handleSubmit(async (values) => {
           <!-- Subtotal (computed display) -->
           <div class="flex flex-col gap-xs">
             <span class="text-xs text-on-surface-variant">Subtotal</span>
-            <span class="h-8 flex items-center justify-end text-sm font-medium text-on-surface px-sm border border-outline-variant rounded-md bg-surface-container-low">
+            <span
+              class="h-8 flex items-center justify-end text-sm font-medium text-on-surface px-sm border border-outline-variant rounded-md bg-surface-container-low"
+            >
               {{ formatMoney(getSubtotal(row)) }}
             </span>
           </div>
@@ -414,10 +428,16 @@ const onSubmit = handleSubmit(async (values) => {
             v-if="lineItems.length > 1"
             type="button"
             class="h-8 w-8 flex items-center justify-center rounded-md text-error hover:bg-error/10 transition-colors self-end"
-            @click="removeRow(index)"
             title="Remove line"
+            @click="removeRow(index)"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -443,9 +463,7 @@ const onSubmit = handleSubmit(async (values) => {
 
     <!-- Submit -->
     <div class="flex justify-end pt-sm">
-      <Button type="submit" :disabled="salesStore.loading">
-        Create Sale
-      </Button>
+      <Button type="submit" :disabled="salesStore.loading"> Create Sale </Button>
     </div>
   </form>
 </template>

@@ -75,8 +75,7 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
   const goingToLogin = to.name === 'login'
-  const shouldProbe =
-    auth.user === null && (!goingToLogin || auth.hasSessionHint())
+  const shouldProbe = auth.user === null && (!goingToLogin || auth.hasSessionHint())
 
   if (shouldProbe) {
     await auth.fetchUser()

@@ -14,10 +14,7 @@ use Illuminate\Http\Response;
 
 class ClientController extends Controller
 {
-    /**
-     * Display a paginated listing of clients.
-     * ADR-B8: paginate defaults to 15; frontend can override via ?per_page= (capped at 200).
-     */
+    /** ADR-B8: per_page default 15, cap 200. */
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min($request->integer('per_page', 15), 200);
@@ -25,10 +22,7 @@ class ClientController extends Controller
         return ClientResource::collection(Client::paginate($perPage));
     }
 
-    /**
-     * Store a newly created client.
-     * Returns 201 with the created resource (bare JSON — ADR-B7).
-     */
+    /** ADR-B7: bare JSON response, 201. */
     public function store(StoreClientRequest $request): JsonResponse
     {
         $client = Client::create($request->validated());
@@ -38,17 +32,12 @@ class ClientController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Display the specified client.
-     */
     public function show(Client $client): ClientResource
     {
         return new ClientResource($client);
     }
 
-    /**
-     * Update the specified client (PATCH semantics — ADR-B3).
-     */
+    /** ADR-B3: PATCH semantics. */
     public function update(UpdateClientRequest $request, Client $client): ClientResource
     {
         $client->update($request->validated());
@@ -56,10 +45,7 @@ class ClientController extends Controller
         return new ClientResource($client);
     }
 
-    /**
-     * Soft-delete the specified client (ADR-B4).
-     * Returns 204 No Content.
-     */
+    /** ADR-B4: soft-delete, 204. */
     public function destroy(Client $client): Response
     {
         $client->delete();

@@ -10,10 +10,8 @@ class ServiceSeeder extends Seeder
 {
     public function run(): void
     {
-        // Helper: resolve product id by name. ProductSeeder must have run first.
         $productId = fn (string $name): int => Product::where('name', $name)->sole()->id;
 
-        // Every service is tied to a product — its sale depends on the product's stock.
         $services = [
             ['name' => 'Delivery a domicilio',        'description' => 'Envío puerta a puerta dentro de CABA',      'price' => 6.00,   'required_product_id' => $productId('Yerba Mate La Merced 500g')],
             ['name' => 'Armado de canasta de regalo', 'description' => 'Canasta presentación con productos',         'price' => 25.00,  'required_product_id' => $productId('Vino Malbec Trapiche 750ml')],

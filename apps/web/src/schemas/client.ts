@@ -10,7 +10,12 @@ import { z } from 'zod'
 // The UX gate only — FormRequest is the authoritative validation contract.
 export const clientSchema = z.object({
   name: z.string().min(1, { message: 'Name is required' }).max(255),
-  email: z.string().email({ message: 'Enter a valid email address' }).max(255).optional().nullable(),
+  email: z
+    .string()
+    .email({ message: 'Enter a valid email address' })
+    .max(255)
+    .optional()
+    .nullable(),
   phone: z.string().max(50).optional().nullable(),
 })
 

@@ -124,9 +124,20 @@ vi.mock('@/components/ui/dialog', () => ({
 vi.mock('@/components/ui/input', () => ({
   Input: {
     name: 'Input',
-    props: ['modelValue', 'type', 'placeholder', 'disabled', 'min', 'max', 'step', 'class', 'title'],
+    props: [
+      'modelValue',
+      'type',
+      'placeholder',
+      'disabled',
+      'min',
+      'max',
+      'step',
+      'class',
+      'title',
+    ],
     emits: ['update:modelValue'],
-    template: '<input v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+    template:
+      '<input v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
   },
 }))
 
@@ -140,7 +151,11 @@ vi.mock('@/components/ui/select', () => ({
   SelectTrigger: { name: 'SelectTrigger', template: '<div><slot /></div>' },
   SelectContent: { name: 'SelectContent', template: '<div><slot /></div>' },
   SelectItem: { name: 'SelectItem', props: ['value'], template: '<div><slot /></div>' },
-  SelectValue: { name: 'SelectValue', props: ['placeholder'], template: '<span>{{ placeholder }}</span>' },
+  SelectValue: {
+    name: 'SelectValue',
+    props: ['placeholder'],
+    template: '<span>{{ placeholder }}</span>',
+  },
 }))
 
 vi.mock('@/components/ui/form', () => ({
@@ -171,7 +186,16 @@ vi.mock('@/components/entities/SaleDetailDialog.vue', () => ({
 vi.mock('ag-grid-vue3', () => ({
   AgGridVue: {
     name: 'AgGridVue',
-    props: ['rowData', 'columnDefs', 'defaultColDef', 'loading', 'theme', 'pagination', 'paginationPageSize', 'rowModelType'],
+    props: [
+      'rowData',
+      'columnDefs',
+      'defaultColDef',
+      'loading',
+      'theme',
+      'pagination',
+      'paginationPageSize',
+      'rowModelType',
+    ],
     template: '<div data-testid="ag-grid-stub"></div>',
   },
 }))

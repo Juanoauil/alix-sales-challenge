@@ -17,7 +17,9 @@ const auth = useAuthStore()
     <!-- Main content column -->
     <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
       <!-- Top header bar — h-14 with border-b matches sidebar header exactly (both include the 1px border inside the height box). -->
-      <header class="flex items-center justify-end h-14 px-md border-b border-outline-variant bg-surface-container-lowest shrink-0">
+      <header
+        class="flex items-center justify-end h-14 px-md border-b border-outline-variant bg-surface-container-lowest shrink-0"
+      >
         <!-- User email in header — spec: "header area MUST display user email" -->
         <span v-if="auth.user" class="text-body-sm text-on-surface-variant">
           {{ auth.user.email }}

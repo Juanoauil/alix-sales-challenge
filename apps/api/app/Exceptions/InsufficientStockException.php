@@ -6,7 +6,6 @@ use App\Models\Product;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Thrown by SaleService when a product's stock is insufficient for the requested quantity.
@@ -29,7 +28,7 @@ class InsufficientStockException extends RuntimeException implements Responsable
 
         return response()->json([
             'message' => $message,
-            'errors'  => [
+            'errors' => [
                 'items' => [$message],
             ],
         ], 422);

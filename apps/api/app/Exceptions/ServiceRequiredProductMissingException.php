@@ -20,7 +20,7 @@ class ServiceRequiredProductMissingException extends RuntimeException implements
         public readonly Service $service
     ) {
         parent::__construct(
-            "Service requires a product that is no longer available"
+            'Service requires a product that is no longer available'
         );
     }
 
@@ -28,7 +28,7 @@ class ServiceRequiredProductMissingException extends RuntimeException implements
     {
         return response()->json([
             'message' => 'Service requires a product that is no longer available',
-            'errors'  => [
+            'errors' => [
                 'items' => ['Service requires a product that is no longer available'],
             ],
         ], 422);

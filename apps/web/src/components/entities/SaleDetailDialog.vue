@@ -33,7 +33,10 @@ watch(
 </script>
 
 <template>
-  <div v-if="salesStore.loading" class="flex justify-center items-center py-lg text-on-surface-variant text-body-md">
+  <div
+    v-if="salesStore.loading"
+    class="flex justify-center items-center py-lg text-on-surface-variant text-body-md"
+  >
     Loading…
   </div>
 
@@ -69,8 +72,12 @@ watch(
           <tr>
             <th class="text-left px-sm py-xs text-on-surface-variant font-medium">Item</th>
             <th class="text-right px-sm py-xs text-on-surface-variant font-medium w-16">Qty</th>
-            <th class="text-right px-sm py-xs text-on-surface-variant font-medium w-24">Unit Price</th>
-            <th class="text-right px-sm py-xs text-on-surface-variant font-medium w-24">Subtotal</th>
+            <th class="text-right px-sm py-xs text-on-surface-variant font-medium w-24">
+              Unit Price
+            </th>
+            <th class="text-right px-sm py-xs text-on-surface-variant font-medium w-24">
+              Subtotal
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -81,12 +88,24 @@ watch(
           >
             <td class="px-sm py-xs text-on-surface">
               {{ item.item_name }}
-              <span v-if="item.product_id && !item.product" class="text-xs text-on-surface-variant ml-xs">(archived)</span>
-              <span v-if="item.service_id && !item.service" class="text-xs text-on-surface-variant ml-xs">(archived)</span>
+              <span
+                v-if="item.product_id && !item.product"
+                class="text-xs text-on-surface-variant ml-xs"
+                >(archived)</span
+              >
+              <span
+                v-if="item.service_id && !item.service"
+                class="text-xs text-on-surface-variant ml-xs"
+                >(archived)</span
+              >
             </td>
             <td class="px-sm py-xs text-right text-on-surface">{{ item.quantity }}</td>
-            <td class="px-sm py-xs text-right text-on-surface">{{ parseFloat(item.unit_price).toFixed(2) }}</td>
-            <td class="px-sm py-xs text-right font-medium text-on-surface">{{ parseFloat(item.subtotal).toFixed(2) }}</td>
+            <td class="px-sm py-xs text-right text-on-surface">
+              {{ parseFloat(item.unit_price).toFixed(2) }}
+            </td>
+            <td class="px-sm py-xs text-right font-medium text-on-surface">
+              {{ parseFloat(item.subtotal).toFixed(2) }}
+            </td>
           </tr>
         </tbody>
       </table>

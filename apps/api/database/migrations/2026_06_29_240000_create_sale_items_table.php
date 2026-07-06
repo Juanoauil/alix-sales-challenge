@@ -8,11 +8,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
-     *
-     * ADR-2: two nullable FKs (product_id + service_id) with CHECK constraint enforcing XOR.
-     * ADR-5: snapshot columns (item_name, unit_price, subtotal).
-     * ADR-9: no deleted_at — line items live/die with their parent sale.
+     * ADR-2: two nullable FKs with CHECK XOR constraint. ADR-5: snapshot columns.
+     * ADR-9: no deleted_at.
      */
     public function up(): void
     {
@@ -29,21 +26,21 @@ return new class extends Migration
 
             // FK → sales(id) ON DELETE CASCADE — items subordinate to sale
             $table->foreign('sale_id')
-                  ->references('id')
-                  ->on('sales')
-                  ->cascadeOnDelete();
+                ->references('id')
+                ->on('sales')
+                ->cascadeOnDelete();
 
             // FK → products(id) ON DELETE SET NULL — snapshot survives hard-delete (ADR-5)
             $table->foreign('product_id')
-                  ->references('id')
-                  ->on('products')
-                  ->nullOnDelete();
+                ->references('id')
+                ->on('products')
+                ->nullOnDelete();
 
             // FK → services(id) ON DELETE SET NULL — symmetric with product_id
             $table->foreign('service_id')
-                  ->references('id')
-                  ->on('services')
-                  ->nullOnDelete();
+                ->references('id')
+                ->on('services')
+                ->nullOnDelete();
 
             // Indexes for eager-loading and Rule (b) JOIN query
             $table->index('sale_id');
@@ -56,9 +53,6 @@ return new class extends Migration
         DB::statement('ALTER TABLE sale_items ADD CONSTRAINT sale_items_xor_product_service CHECK ((product_id IS NOT NULL AND service_id IS NULL) OR (product_id IS NULL AND service_id IS NOT NULL))');
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('sale_items');

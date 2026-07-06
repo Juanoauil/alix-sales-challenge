@@ -48,12 +48,10 @@ const toNumberRevenue = <T extends { revenue: string }>(rows: T[]): (T & { reven
 const salesPerDayOptions = computed<AgChartOptions>(() => ({
   data: toNumberRevenue(dashboardStore.current?.sales_per_day ?? []),
   title: { text: 'Revenue per day' },
-  series: [
-    { type: 'bar', xKey: 'date', yKey: 'revenue', yName: 'Revenue' },
-  ],
+  series: [{ type: 'bar', xKey: 'date', yKey: 'revenue', yName: 'Revenue' }],
   axes: [
     { type: 'category', position: 'bottom' },
-    { type: 'number',   position: 'left' },
+    { type: 'number', position: 'left' },
   ],
 }))
 
@@ -65,7 +63,7 @@ const topProductsOptions = computed<AgChartOptions>(() => ({
     { type: 'bar', direction: 'horizontal', xKey: 'name', yKey: 'revenue', yName: 'Revenue' },
   ],
   axes: [
-    { type: 'number',   position: 'bottom' },
+    { type: 'number', position: 'bottom' },
     { type: 'category', position: 'left' },
   ],
 }))
@@ -78,7 +76,7 @@ const topClientsOptions = computed<AgChartOptions>(() => ({
     { type: 'bar', direction: 'horizontal', xKey: 'name', yKey: 'revenue', yName: 'Revenue' },
   ],
   axes: [
-    { type: 'number',   position: 'bottom' },
+    { type: 'number', position: 'bottom' },
     { type: 'category', position: 'left' },
   ],
 }))
@@ -91,22 +89,13 @@ const topClientsOptions = computed<AgChartOptions>(() => ({
       <h1 class="text-headline-lg text-on-surface">Dashboard</h1>
 
       <div class="flex gap-sm">
-        <Button
-          :variant="period === '7d' ? 'default' : 'outline'"
-          @click="setPeriod('7d')"
-        >
+        <Button :variant="period === '7d' ? 'default' : 'outline'" @click="setPeriod('7d')">
           7d
         </Button>
-        <Button
-          :variant="period === '30d' ? 'default' : 'outline'"
-          @click="setPeriod('30d')"
-        >
+        <Button :variant="period === '30d' ? 'default' : 'outline'" @click="setPeriod('30d')">
           30d
         </Button>
-        <Button
-          :variant="period === '90d' ? 'default' : 'outline'"
-          @click="setPeriod('90d')"
-        >
+        <Button :variant="period === '90d' ? 'default' : 'outline'" @click="setPeriod('90d')">
           90d
         </Button>
       </div>
@@ -119,17 +108,16 @@ const topClientsOptions = computed<AgChartOptions>(() => ({
 
     <!-- §9.2 — Error state -->
     <div v-else-if="dashboardStore.error" class="space-y-sm">
-      <div class="rounded-md border border-error bg-error-container px-md py-sm text-on-error-container text-body-md">
+      <div
+        class="rounded-md border border-error bg-error-container px-md py-sm text-on-error-container text-body-md"
+      >
         {{ dashboardStore.error }}
       </div>
-      <Button variant="outline" @click="dashboardStore.fetch(period)">
-        Retry
-      </Button>
+      <Button variant="outline" @click="dashboardStore.fetch(period)"> Retry </Button>
     </div>
 
     <!-- Content: KPI cards + empty-state message + charts -->
     <div v-else-if="dashboardStore.current" class="space-y-lg">
-
       <!-- §9.4 — Three KPI cards -->
       <div class="grid grid-cols-1 gap-md sm:grid-cols-3">
         <KpiCard
@@ -137,16 +125,8 @@ const topClientsOptions = computed<AgChartOptions>(() => ({
           :value="dashboardStore.current.total_revenue"
           format="currency"
         />
-        <KpiCard
-          label="Total sales"
-          :value="dashboardStore.current.total_sales"
-          format="number"
-        />
-        <KpiCard
-          label="Avg. ticket"
-          :value="dashboardStore.current.avg_ticket"
-          format="currency"
-        />
+        <KpiCard label="Total sales" :value="dashboardStore.current.total_sales" format="number" />
+        <KpiCard label="Avg. ticket" :value="dashboardStore.current.avg_ticket" format="currency" />
       </div>
 
       <!-- §9.5 — Empty-state contextual message (ADR-9: shows ALONGSIDE cards and charts) -->
@@ -164,9 +144,8 @@ const topClientsOptions = computed<AgChartOptions>(() => ({
       <div class="space-y-lg">
         <AgCharts :options="salesPerDayOptions" style="height: 300px" />
         <AgCharts :options="topProductsOptions" style="height: 300px" />
-        <AgCharts :options="topClientsOptions"  style="height: 300px" />
+        <AgCharts :options="topClientsOptions" style="height: 300px" />
       </div>
-
     </div>
   </div>
 </template>

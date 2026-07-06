@@ -41,7 +41,7 @@ class SaleService
         return DB::transaction(function () use ($input) {
             $clientId = (int) $input['client_id'];
             $saleDate = $input['sale_date'];
-            $items    = $input['items'];
+            $items = $input['items'];
 
             // ── Step 1: Collect all product IDs (direct + via service requirements) ──
             // ADR-7: build sorted list before locking.
@@ -132,7 +132,7 @@ class SaleService
                     ->whereDate('sales.sale_date', $saleDate)
                     ->where(function ($q) use ($productId) {
                         $q->where('sale_items.product_id', $productId)
-                          ->orWhere('services.required_product_id', $productId);
+                            ->orWhere('services.required_product_id', $productId);
                     })
                     ->distinct()
                     ->count('sales.id');
@@ -164,10 +164,10 @@ class SaleService
                     return [
                         'product_id' => $product->id,
                         'service_id' => null,
-                        'item_name'  => $product->name,
+                        'item_name' => $product->name,
                         'unit_price' => $product->price,
-                        'quantity'   => (int) $line['quantity'],
-                        'subtotal'   => bcmul((string) $product->price, (string) $line['quantity'], 2),
+                        'quantity' => (int) $line['quantity'],
+                        'subtotal' => bcmul((string) $product->price, (string) $line['quantity'], 2),
                     ];
                 } else {
                     /** @var Service $service */
@@ -176,10 +176,10 @@ class SaleService
                     return [
                         'product_id' => null,
                         'service_id' => $service->id,
-                        'item_name'  => $service->name,
+                        'item_name' => $service->name,
                         'unit_price' => $service->price,
-                        'quantity'   => (int) $line['quantity'],
-                        'subtotal'   => bcmul((string) $service->price, (string) $line['quantity'], 2),
+                        'quantity' => (int) $line['quantity'],
+                        'subtotal' => bcmul((string) $service->price, (string) $line['quantity'], 2),
                     ];
                 }
             });
@@ -187,10 +187,10 @@ class SaleService
             $total = $itemsToInsert->sum('subtotal');
 
             $sale = Sale::create([
-                'client_id'      => $clientId,
-                'sale_date'      => $saleDate,
+                'client_id' => $clientId,
+                'sale_date' => $saleDate,
                 'daily_sequence' => $dailySequence,
-                'total'          => $total,
+                'total' => $total,
             ]);
 
             $sale->items()->createMany($itemsToInsert->toArray());
@@ -202,7 +202,7 @@ class SaleService
 
             // ── Step 8: Eager-load relations for response (ADR-8) ──
             return $sale->fresh([
-                'client'        => fn ($q) => $q->withTrashed(),
+                'client' => fn ($q) => $q->withTrashed(),
                 'items.product' => fn ($q) => $q->withTrashed(),
                 'items.service' => fn ($q) => $q->withTrashed(),
             ]);

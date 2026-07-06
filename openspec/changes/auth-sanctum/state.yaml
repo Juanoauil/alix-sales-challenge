@@ -1,0 +1,93 @@
+change_name: auth-sanctum
+artifact_store: openspec
+execution_mode: interactive
+created_at: 2026-06-29
+updated_at: 2026-06-29
+# apply phase completed 2026-06-29 by sub-batch 4
+order: 2
+# tasks phase completed 2026-06-29
+total_changes: 6
+# updated_at reflects latest phase confirmation
+
+phases:
+  explore:
+    status: complete
+    artifact: explore.md
+    confirmed_at: 2026-06-29
+  proposal:
+    status: complete
+    artifact: proposal.md
+    confirmed_at: 2026-06-29
+  spec:
+    status: complete
+    confirmed_at: 2026-06-29
+    artifacts:
+      - openspec/changes/auth-sanctum/specs/auth-session/spec.md
+      - openspec/changes/auth-sanctum/specs/auth-ui/spec.md
+  design:
+    status: complete
+    artifact: design.md
+    confirmed_at: 2026-06-29
+  tasks:
+    status: complete
+    artifact: tasks.md
+    confirmed_at: 2026-06-29
+    total_tasks: 47
+    sections: 11
+  apply:
+    status: complete
+    started_at: 2026-06-29
+    completed_at: 2026-06-29
+    batches_completed:
+      - batch: 1
+        sections: [1, 2, 3, 4, 10]
+        tasks_completed: 19
+        notes: "§1 pre-flight, §2 CORS+statefulApi, §3 controllers/routes/seeder, §4 AuthTest (7 tests passing), §10.1-10.9 curl validation complete"
+      - batch: 2
+        sections: [5, 6, 7]
+        tasks_completed: 9
+        notes: "§5 frontend deps installed, §6 vitest.config.ts, §7 core files (types/user, schemas/login, api/client, stores/auth, router, LoginView, DashboardView, App.vue, main.ts)"
+      - batch: 3
+        sections: [10]
+        tasks_completed: 2
+        notes: "§10.10 health check regression, §10.11 browser E2E validation — login+dashboard+logout flow confirmed"
+      - batch: 4
+        sections: [8, 9, 11]
+        tasks_completed: 3
+        notes: "§8.1 LoginView.spec.ts (4 Vitest tests pass), §9.1 DEFERRED (eslint not installed), §11.1 README Auth section, §11.2 state.yaml updated"
+    bugs_discovered_during_apply:
+      - title: "Vite proxy required for SPA cookie flow"
+        symptom: "axios baseURL='http://localhost:8000' caused cookies scoped to 8000, not 5173 — CORS cookie mismatch"
+        fix: "Set baseURL='' (relative) on axios instance, add Vite proxy in vite.config.ts for /api/* and /sanctum/*"
+      - title: "shadcn-vue 2.7.4 CLI incompatible with Tailwind v4"
+        symptom: "CLI validates for tailwind.config.{ts,js} which doesn't exist in CSS-first v4 setup"
+        fix: "Components created manually: Card, Input, Label, Button + barrel exports in src/components/ui/"
+      - title: "Tailwind v4 @theme spacing token overrides max-w-sm"
+        symptom: "'max-w-sm' utility hijacked by @theme spacing tokens in some cases"
+        fix: "Use explicit width like max-w-[24rem] or fixed px values for Card width"
+      - title: "Material Design 3 token mapping in shadcn-vue components"
+        symptom: "shadcn-vue uses different token names (--background, --foreground) vs MD3 (--color-surface, --color-on-surface)"
+        fix: "Mapped tokens manually: bg-surface-container-low, text-on-surface, border-outline-variant etc. in component files"
+  verify:
+    status: not_started
+  archive:
+    status: not_started
+
+dependencies:
+  upstream:
+    - setup-monorepo-docker
+  downstream:
+    - entities-crud
+    - sales-registration
+    - sales-listing
+    - dashboard
+
+capabilities:
+  - auth-session
+  - auth-ui
+
+confirmed_tradeoffs:
+  A: Sanctum SPA cookies (stateful) — not token-based
+  B: Single seeded user via DatabaseSeeder (admin@alix.com)
+  C: axios with interceptors — not fetch
+  D: PHPUnit feature tests + 1 Vitest component test (no strict TDD)

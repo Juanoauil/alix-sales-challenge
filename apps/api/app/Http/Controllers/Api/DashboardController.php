@@ -28,18 +28,13 @@ use Illuminate\Support\Collection;
  */
 class DashboardController extends Controller
 {
-    /**
-     * GET /api/dashboard?period=7d|30d|90d
-     *
-     * Returns a flat envelope with three KPIs and three chart series.
-     * Period defaults to 30d (handled in DashboardIndexRequest::validated()).
-     */
+    /** GET /api/dashboard?period=7d|30d|90d — period defaults to 30d (DashboardIndexRequest::validated()). */
     public function index(DashboardIndexRequest $request): array
     {
-        $period   = $request->validated()['period'];
-        $endsAt   = now()->toDateString();
+        $period = $request->validated()['period'];
+        $endsAt = now()->toDateString();
         $startsAt = now()->subDays(match ($period) {
-            '7d'  => 7,
+            '7d' => 7,
             '30d' => 30,
             '90d' => 90,
         })->toDateString();
@@ -47,24 +42,23 @@ class DashboardController extends Controller
         [$totalRevenue, $totalSales, $avgTicket] = $this->computeKpis($startsAt, $endsAt);
         $salesPerDay = $this->computeSalesPerDay($startsAt, $endsAt);
         $topProducts = $this->computeTopProducts($startsAt, $endsAt);
-        $topClients  = $this->computeTopClients($startsAt, $endsAt);
+        $topClients = $this->computeTopClients($startsAt, $endsAt);
 
         return [
-            'period'        => $period,
-            'starts_at'     => $startsAt,
-            'ends_at'       => $endsAt,
+            'period' => $period,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
             'total_revenue' => $totalRevenue,
-            'total_sales'   => $totalSales,
-            'avg_ticket'    => $avgTicket,
+            'total_sales' => $totalSales,
+            'avg_ticket' => $avgTicket,
             'sales_per_day' => $salesPerDay,
-            'top_products'  => $topProducts,
-            'top_clients'   => $topClients,
+            'top_products' => $topProducts,
+            'top_clients' => $topClients,
         ];
     }
 
     /**
-     * Query 1: KPIs — total_revenue + total_sales in ONE query (ADR-4).
-     * avg_ticket computed in PHP with division-by-zero guard.
+     * ADR-4: total_revenue + total_sales in ONE query; avg_ticket computed in PHP.
      *
      * @return array{string, int, string} [$totalRevenue, $totalSales, $avgTicket]
      */
@@ -75,7 +69,7 @@ class DashboardController extends Controller
             ->first();
 
         $totalRevenue = (string) number_format((float) $kpi->total_revenue, 2, '.', '');
-        $totalSales   = (int) $kpi->total_sales;
+        $totalSales = (int) $kpi->total_sales;
         // Guard division — backend NEVER returns NaN (ADR-4)
         $avgTicket = $totalSales > 0
             ? (string) number_format($kpi->total_revenue / $totalSales, 2, '.', '')
@@ -84,10 +78,7 @@ class DashboardController extends Controller
         return [$totalRevenue, $totalSales, $avgTicket];
     }
 
-    /**
-     * Query 2: sales_per_day — vertical bar chart series (ADR-4).
-     * One row per calendar date with sales in the window, sorted ascending.
-     */
+    /** ADR-4: sales_per_day — one row per calendar date, sorted ascending. */
     private function computeSalesPerDay(string $startsAt, string $endsAt): Collection
     {
         return Sale::whereBetween('sale_date', [$startsAt, $endsAt])
@@ -97,18 +88,15 @@ class DashboardController extends Controller
             ->orderBy('sale_date')
             ->get()
             ->map(fn ($r) => [
-                'date'    => $r->date,
+                'date' => $r->date,
                 'revenue' => number_format((float) $r->revenue, 2, '.', ''),
-                'sales'   => (int) $r->sales,
+                'sales' => (int) $r->sales,
             ]);
     }
 
     /**
-     * Query 3: top_products — line-level breakdown (ADR-5).
-     *
-     * Groups by product_id (not item_name) to handle renames; MAX(item_name) is the
-     * snapshot — historical truth per ADR-5. whereNotNull excludes service lines and
-     * hard-deleted product FKs (SET NULL).
+     * ADR-5: groups by product_id (not item_name) to handle renames; MAX(item_name) is the
+     * snapshot. whereNotNull excludes service lines and hard-deleted product FKs (SET NULL).
      */
     private function computeTopProducts(string $startsAt, string $endsAt): Collection
     {
@@ -121,18 +109,16 @@ class DashboardController extends Controller
             ->limit(5)
             ->get()
             ->map(fn ($r) => [
-                'id'         => $r->id,
-                'name'       => $r->name,
-                'revenue'    => number_format((float) $r->revenue, 2, '.', ''),
+                'id' => $r->id,
+                'name' => $r->name,
+                'revenue' => number_format((float) $r->revenue, 2, '.', ''),
                 'units_sold' => (int) $r->units_sold,
             ]);
     }
 
     /**
-     * Query 4: top_clients — TWO queries: aggregate + Client::withTrashed() lookup (ADR-6).
-     *
-     * Soft-deleted clients are included by design: historical revenue must show who bought
-     * (ADR-6, mirrors SaleResource withTrashed pattern from sales-engine ADR-8).
+     * ADR-6: two queries — aggregate + Client::withTrashed() lookup.
+     * Soft-deleted clients included by design: historical revenue must show who bought.
      */
     private function computeTopClients(string $startsAt, string $endsAt): Collection
     {
@@ -150,10 +136,10 @@ class DashboardController extends Controller
             ->keyBy('id');
 
         return $clientAgg->map(fn ($row) => [
-            'id'      => $row->client_id,
-            'name'    => $clients[$row->client_id]->name ?? '(unknown)',
+            'id' => $row->client_id,
+            'name' => $clients[$row->client_id]->name ?? '(unknown)',
             'revenue' => number_format((float) $row->revenue, 2, '.', ''),
-            'sales'   => (int) $row->sales,
+            'sales' => (int) $row->sales,
         ]);
     }
 }

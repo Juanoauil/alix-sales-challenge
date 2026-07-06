@@ -25,11 +25,7 @@ class SaleController extends Controller
         private readonly SaleService $saleService
     ) {}
 
-    /**
-     * Display a paginated listing of sales.
-     * Index does NOT eager-load items (payload size — ADR-11 design note).
-     * Only the show endpoint loads items.
-     */
+    /** ADR-11: no items on index (payload size); show loads them. */
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min($request->integer('per_page', 15), 200);
@@ -43,11 +39,7 @@ class SaleController extends Controller
         return SaleResource::collection($sales);
     }
 
-    /**
-     * Store a newly created sale.
-     * Delegates all business rule enforcement to SaleService::create().
-     * Returns 201 with the full sale + items eager-loaded (ADR-8).
-     */
+    /** ADR-8: returns 201 with full sale + items eager-loaded. Delegates rules to SaleService. */
     public function store(StoreSaleRequest $request): JsonResponse
     {
         return (new SaleResource($this->saleService->create($request->validated())))
@@ -55,14 +47,11 @@ class SaleController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Display the specified sale with full line items.
-     * ADR-8: withTrashed() on all relations — historical sales survive soft-deletes.
-     */
+    /** ADR-8: withTrashed() on all relations — historical sales survive soft-deletes. */
     public function show(Sale $sale): SaleResource
     {
         $sale->load([
-            'client'        => fn ($q) => $q->withTrashed(),
+            'client' => fn ($q) => $q->withTrashed(),
             'items.product' => fn ($q) => $q->withTrashed(),
             'items.service' => fn ($q) => $q->withTrashed(),
         ]);

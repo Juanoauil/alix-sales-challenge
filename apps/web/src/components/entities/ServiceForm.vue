@@ -113,7 +113,9 @@ const onSubmit = handleSubmit(async (values) => {
   } catch (e: unknown) {
     // Map 422 field errors from the backend into Vee-Validate field-level errors.
     // Pattern carried from ClientForm / ProductForm (ADR-F4).
-    const axiosErr = e as { response?: { status?: number; data?: { errors?: Record<string, string[]>; message?: string } } }
+    const axiosErr = e as {
+      response?: { status?: number; data?: { errors?: Record<string, string[]>; message?: string } }
+    }
     if (axiosErr.response?.status === 422 && axiosErr.response.data?.errors) {
       const fieldErrors: Record<string, string> = {}
       for (const [field, messages] of Object.entries(axiosErr.response.data.errors)) {
@@ -192,7 +194,11 @@ const onSubmit = handleSubmit(async (values) => {
       <FormControl>
         <Select
           :model-value="selectedProductId"
-          @update:model-value="(v) => { selectedProductId = String(v ?? '') }"
+          @update:model-value="
+            (v) => {
+              selectedProductId = String(v ?? '')
+            }
+          "
         >
           <SelectTrigger :class="errors.required_product_id ? 'border-error' : ''">
             <SelectValue placeholder="Select a product" />

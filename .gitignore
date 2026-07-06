@@ -1,12 +1,9 @@
-# ─── AI / SDD tooling (local only — never published) ───────────────────────────
-openspec/
+# ─── AI / SDD tooling (personal — do not commit) ───────────────────────────────
 .atl/
-.claude/
 .engram/
 .memory/
 .cursor/
 .aider*
-CLAUDE.md
 AGENTS.md
 .specstory/
 

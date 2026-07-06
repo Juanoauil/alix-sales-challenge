@@ -32,8 +32,8 @@ class ServiceControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/services');
 
         $response->assertStatus(200)
-                 ->assertJsonStructure(['data', 'links', 'meta'])
-                 ->assertJsonCount(3, 'data');
+            ->assertJsonStructure(['data', 'links', 'meta'])
+            ->assertJsonCount(3, 'data');
     }
 
     public function test_unauthenticated_request_returns_401(): void
@@ -85,26 +85,26 @@ class ServiceControllerTest extends TestCase
         $product = Product::factory()->create();
 
         $response = $this->actingAs($this->user)->postJson('/api/services', [
-            'name'                => 'Premium Support',
-            'price'               => '99.99',
+            'name' => 'Premium Support',
+            'price' => '99.99',
             'required_product_id' => $product->id,
         ]);
 
         $response->assertStatus(201)
-                 ->assertJsonStructure(['id', 'name', 'price', 'required_product_id', 'required_product'])
-                 ->assertJsonPath('required_product.id', $product->id);
+            ->assertJsonStructure(['id', 'name', 'price', 'required_product_id', 'required_product'])
+            ->assertJsonPath('required_product.id', $product->id);
     }
 
     public function test_create_without_required_product_returns_422(): void
     {
         // required_product_id is mandatory — a service must be tied to a product.
         $response = $this->actingAs($this->user)->postJson('/api/services', [
-            'name'  => 'Consulting',
+            'name' => 'Consulting',
             'price' => '200.00',
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['required_product_id']);
+            ->assertJsonValidationErrors(['required_product_id']);
     }
 
     public function test_create_without_name_returns_422(): void
@@ -114,30 +114,30 @@ class ServiceControllerTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['name']);
+            ->assertJsonValidationErrors(['name']);
     }
 
     public function test_create_with_negative_price_returns_422(): void
     {
         $response = $this->actingAs($this->user)->postJson('/api/services', [
-            'name'  => 'Service X',
+            'name' => 'Service X',
             'price' => -10,
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['price']);
+            ->assertJsonValidationErrors(['price']);
     }
 
     public function test_create_with_non_existent_product_fk_returns_422(): void
     {
         $response = $this->actingAs($this->user)->postJson('/api/services', [
-            'name'                => 'Service X',
-            'price'               => '50.00',
+            'name' => 'Service X',
+            'price' => '50.00',
             'required_product_id' => 9999,
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['required_product_id']);
+            ->assertJsonValidationErrors(['required_product_id']);
     }
 
     public function test_create_with_soft_deleted_product_fk_returns_422(): void
@@ -146,13 +146,13 @@ class ServiceControllerTest extends TestCase
         $product->delete(); // soft-delete
 
         $response = $this->actingAs($this->user)->postJson('/api/services', [
-            'name'                => 'Service X',
-            'price'               => '50.00',
+            'name' => 'Service X',
+            'price' => '50.00',
             'required_product_id' => $product->id,
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['required_product_id']);
+            ->assertJsonValidationErrors(['required_product_id']);
     }
 
     // -----------------------------------------------------------------------
@@ -166,8 +166,8 @@ class ServiceControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson("/api/services/{$service->id}");
 
         $response->assertStatus(200)
-                 ->assertJsonStructure(['id', 'name', 'price', 'required_product_id', 'required_product'])
-                 ->assertJsonFragment(['id' => $service->id]);
+            ->assertJsonStructure(['id', 'name', 'price', 'required_product_id', 'required_product'])
+            ->assertJsonFragment(['id' => $service->id]);
     }
 
     public function test_show_non_existent_service_returns_404(): void
@@ -192,7 +192,7 @@ class ServiceControllerTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['required_product_id']);
+            ->assertJsonValidationErrors(['required_product_id']);
     }
 
     public function test_update_with_soft_deleted_product_fk_returns_422(): void
@@ -206,7 +206,7 @@ class ServiceControllerTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['required_product_id']);
+            ->assertJsonValidationErrors(['required_product_id']);
     }
 
     // -----------------------------------------------------------------------
@@ -224,8 +224,8 @@ class ServiceControllerTest extends TestCase
         $this->assertSoftDeleted('services', ['id' => $service->id]);
 
         $this->actingAs($this->user)
-             ->getJson('/api/services')
-             ->assertJsonMissing(['id' => $service->id]);
+            ->getJson('/api/services')
+            ->assertJsonMissing(['id' => $service->id]);
     }
 
     public function test_delete_non_existent_service_returns_404(): void

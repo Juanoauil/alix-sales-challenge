@@ -13,27 +13,22 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class SaleItemResource extends JsonResource
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
-            'id'         => $this->id,
+            'id' => $this->id,
             'product_id' => $this->product_id,
             'service_id' => $this->service_id,
-            'item_name'  => $this->item_name,
-            'quantity'   => $this->quantity,
+            'item_name' => $this->item_name,
+            'quantity' => $this->quantity,
             'unit_price' => $this->unit_price,
-            'subtotal'   => $this->subtotal,
-            'product'    => $this->whenLoaded('product', fn () => $this->product
+            'subtotal' => $this->subtotal,
+            'product' => $this->whenLoaded('product', fn () => $this->product
                 ? ['id' => $this->product->id, 'name' => $this->product->name]
-                : null
-            , null),
-            'service'    => $this->whenLoaded('service', fn () => $this->service
+                : null, null),
+            'service' => $this->whenLoaded('service', fn () => $this->service
                 ? ['id' => $this->service->id, 'name' => $this->service->name]
-                : null
-            , null),
+                : null, null),
         ];
     }
 }

@@ -2,25 +2,19 @@
 
 namespace App\Models;
 
+use Database\Factories\SaleItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SaleItem extends Model
 {
-    /** @use HasFactory<\Database\Factories\SaleItemFactory> */
+    /** @use HasFactory<SaleItemFactory> */
     use HasFactory;
 
     // ADR-9: NO SoftDeletes — items live and die with their parent sale (CASCADE).
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * ADR-5: item_name + unit_price + subtotal are snapshot columns,
-     * frozen at sale-creation time in SaleService::create().
-     *
-     * @var list<string>
-     */
+    // ADR-5: item_name + unit_price + subtotal are snapshot columns, frozen at sale-creation time.
     protected $fillable = [
         'sale_id',
         'product_id',
@@ -31,23 +25,15 @@ class SaleItem extends Model
         'subtotal',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'unit_price' => 'decimal:2',
-            'subtotal'   => 'decimal:2',
-            'quantity'   => 'integer',
+            'subtotal' => 'decimal:2',
+            'quantity' => 'integer',
         ];
     }
 
-    /**
-     * The parent sale.
-     */
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);

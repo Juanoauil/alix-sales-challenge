@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,14 +11,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Service extends Model
 {
-    /** @use HasFactory<\Database\Factories\ServiceFactory> */
+    /** @use HasFactory<ServiceFactory> */
     use HasFactory, SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'name',
         'description',
@@ -25,17 +21,12 @@ class Service extends Model
         'required_product_id',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
-            'price'               => 'decimal:2',
+            'price' => 'decimal:2',
             'required_product_id' => 'integer',
-            'deleted_at'          => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 
@@ -49,11 +40,8 @@ class Service extends Model
         return $this->belongsTo(Product::class, 'required_product_id');
     }
 
-    /**
-     * Sale items referencing this service.
-     */
     public function saleItems(): HasMany
     {
-        return $this->hasMany(\App\Models\SaleItem::class);
+        return $this->hasMany(SaleItem::class);
     }
 }

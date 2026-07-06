@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Client;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Client>
+ * @extends Factory<Client>
  */
 class ClientFactory extends Factory
 {
@@ -33,22 +34,20 @@ class ClientFactory extends Factory
      */
     public function definition(): array
     {
-        // Build an Argentine-sounding name from our pool.
-        // faker's name() in es_AR still returns English names in some faker versions,
-        // so we compose explicitly from the static pools above.
+        // faker's name() in es_AR still returns English names in some versions — compose explicitly.
         $name = fake()->randomElement(self::ARG_FIRST_NAMES)
-            . ' '
-            . fake()->randomElement(self::ARG_LAST_NAMES);
+            .' '
+            .fake()->randomElement(self::ARG_LAST_NAMES);
 
         // Argentine mobile format: +54 9 11 XXXX-XXXX.
         // faker's phoneNumber() is unreliable across locales, so we hard-code the pattern.
         $phone = '+54 9 11 '
-            . str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT)
-            . '-'
-            . str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
+            .str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT)
+            .'-'
+            .str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
 
         return [
-            'name'  => $name,
+            'name' => $name,
             'email' => fake()->boolean(50) ? fake('es_AR')->unique()->safeEmail() : null,
             'phone' => fake()->boolean(50) ? $phone : null,
         ];

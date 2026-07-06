@@ -14,11 +14,7 @@ use Illuminate\Http\Response;
 
 class ServiceController extends Controller
 {
-    /**
-     * Display a paginated listing of services.
-     * ADR-B9: eager-loads requiredProduct to prevent N+1 on the AG Grid product-name column.
-     * ADR-B8: paginate defaults to 15; frontend can override via ?per_page= (capped at 200).
-     */
+    /** ADR-B8: per_page default 15, cap 200. ADR-B9: eager-loads requiredProduct to prevent N+1. */
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min($request->integer('per_page', 15), 200);
@@ -28,11 +24,7 @@ class ServiceController extends Controller
         );
     }
 
-    /**
-     * Store a newly created service.
-     * Returns 201 with the created resource (bare JSON — ADR-B7).
-     * After create the requiredProduct relation is loaded so ServiceResource renders it.
-     */
+    /** ADR-B7: bare JSON response, 201. Loads requiredProduct so ServiceResource renders it. */
     public function store(StoreServiceRequest $request): JsonResponse
     {
         $service = Service::create($request->validated());
@@ -43,10 +35,6 @@ class ServiceController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Display the specified service.
-     * Eager-loads requiredProduct for the single-resource shape.
-     */
     public function show(Service $service): ServiceResource
     {
         $service->load('requiredProduct');
@@ -54,9 +42,7 @@ class ServiceController extends Controller
         return new ServiceResource($service);
     }
 
-    /**
-     * Update the specified service (PATCH semantics — ADR-B3).
-     */
+    /** ADR-B3: PATCH semantics. */
     public function update(UpdateServiceRequest $request, Service $service): ServiceResource
     {
         $service->update($request->validated());
@@ -65,10 +51,7 @@ class ServiceController extends Controller
         return new ServiceResource($service);
     }
 
-    /**
-     * Soft-delete the specified service (ADR-B4).
-     * Returns 204 No Content.
-     */
+    /** ADR-B4: soft-delete, 204. */
     public function destroy(Service $service): Response
     {
         $service->delete();

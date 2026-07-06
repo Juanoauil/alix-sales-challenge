@@ -48,20 +48,20 @@ class DashboardControllerTest extends TestCase
         $product = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
 
         $sale = Sale::factory()->create(array_merge([
-            'client_id'      => $client,
-            'sale_date'      => now()->subDays(5)->toDateString(),
+            'client_id' => $client,
+            'sale_date' => now()->subDays(5)->toDateString(),
             'daily_sequence' => 1,
-            'total'          => '10.00',
+            'total' => '10.00',
         ], $overrides));
 
         SaleItem::factory()->create([
-            'sale_id'    => $sale->id,
+            'sale_id' => $sale->id,
             'product_id' => $product->id,
             'service_id' => null,
-            'item_name'  => $product->name,
-            'quantity'   => 1,
+            'item_name' => $product->name,
+            'quantity' => 1,
             'unit_price' => '10.00',
-            'subtotal'   => $overrides['total'] ?? '10.00',
+            'subtotal' => $overrides['total'] ?? '10.00',
         ]);
 
         return $sale;
@@ -74,17 +74,17 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard');
 
         $response->assertStatus(200)
-                 ->assertJsonStructure([
-                     'period',
-                     'starts_at',
-                     'ends_at',
-                     'total_revenue',
-                     'total_sales',
-                     'avg_ticket',
-                     'sales_per_day',
-                     'top_products',
-                     'top_clients',
-                 ]);
+            ->assertJsonStructure([
+                'period',
+                'starts_at',
+                'ends_at',
+                'total_revenue',
+                'total_sales',
+                'avg_ticket',
+                'sales_per_day',
+                'top_products',
+                'top_clients',
+            ]);
 
         // Assert no top-level 'data' wrapper (AppServiceProvider::withoutWrapping() + plain array)
         $this->assertArrayNotHasKey('data', $response->json());
@@ -106,7 +106,7 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('period', '30d');
+            ->assertJsonPath('period', '30d');
     }
 
     // ── §4.5 — Invalid period 422 ────────────────────────────────────────────
@@ -116,7 +116,7 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=invalid');
 
         $response->assertStatus(422)
-                 ->assertJsonStructure(['errors' => ['period']]);
+            ->assertJsonStructure(['errors' => ['period']]);
     }
 
     // ── §4.6 — total_revenue sums sales.total ────────────────────────────────
@@ -131,7 +131,7 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=30d');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('total_revenue', '600.00');
+            ->assertJsonPath('total_revenue', '600.00');
     }
 
     // ── §4.7 — total_revenue is a decimal string ─────────────────────────────
@@ -175,8 +175,8 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=30d');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('total_revenue', '600.00')
-                 ->assertJsonPath('avg_ticket', '200.00');
+            ->assertJsonPath('total_revenue', '600.00')
+            ->assertJsonPath('avg_ticket', '200.00');
     }
 
     // ── §4.10 — KPIs zero when no sales in period ────────────────────────────
@@ -189,12 +189,12 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=7d');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('total_revenue', '0.00')
-                 ->assertJsonPath('total_sales', 0)
-                 ->assertJsonPath('avg_ticket', '0.00')
-                 ->assertJsonPath('sales_per_day', [])
-                 ->assertJsonPath('top_products', [])
-                 ->assertJsonPath('top_clients', []);
+            ->assertJsonPath('total_revenue', '0.00')
+            ->assertJsonPath('total_sales', 0)
+            ->assertJsonPath('avg_ticket', '0.00')
+            ->assertJsonPath('sales_per_day', [])
+            ->assertJsonPath('top_products', [])
+            ->assertJsonPath('top_clients', []);
     }
 
     // ── §4.11 — sales_per_day sorted ascending ───────────────────────────────
@@ -262,24 +262,24 @@ class DashboardControllerTest extends TestCase
     public function test_top_products_at_most_5(): void
     {
         $client = Client::factory()->create();
-        $date   = now()->subDays(5)->toDateString();
+        $date = now()->subDays(5)->toDateString();
 
         for ($i = 1; $i <= 8; $i++) {
             $product = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
-            $sale    = Sale::factory()->create([
-                'client_id'      => $client->id,
-                'sale_date'      => $date,
+            $sale = Sale::factory()->create([
+                'client_id' => $client->id,
+                'sale_date' => $date,
                 'daily_sequence' => $i,
-                'total'          => '10.00',
+                'total' => '10.00',
             ]);
             SaleItem::factory()->create([
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'product_id' => $product->id,
                 'service_id' => null,
-                'item_name'  => $product->name,
-                'quantity'   => 1,
+                'item_name' => $product->name,
+                'quantity' => 1,
                 'unit_price' => '10.00',
-                'subtotal'   => '10.00',
+                'subtotal' => '10.00',
             ]);
         }
 
@@ -294,25 +294,25 @@ class DashboardControllerTest extends TestCase
     public function test_top_products_ordered_desc_by_revenue(): void
     {
         $client = Client::factory()->create();
-        $date   = now()->subDays(5)->toDateString();
+        $date = now()->subDays(5)->toDateString();
 
         $revenues = ['300.00', '100.00', '200.00'];
         foreach ($revenues as $seq => $rev) {
             $product = Product::factory()->create(['stock' => 100, 'price' => $rev]);
-            $sale    = Sale::factory()->create([
-                'client_id'      => $client->id,
-                'sale_date'      => $date,
+            $sale = Sale::factory()->create([
+                'client_id' => $client->id,
+                'sale_date' => $date,
                 'daily_sequence' => $seq + 1,
-                'total'          => $rev,
+                'total' => $rev,
             ]);
             SaleItem::factory()->create([
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'product_id' => $product->id,
                 'service_id' => null,
-                'item_name'  => $product->name,
-                'quantity'   => 1,
+                'item_name' => $product->name,
+                'quantity' => 1,
                 'unit_price' => $rev,
-                'subtotal'   => $rev,
+                'subtotal' => $rev,
             ]);
         }
 
@@ -330,22 +330,22 @@ class DashboardControllerTest extends TestCase
 
     public function test_top_products_uses_snapshot_item_name(): void
     {
-        $client  = Client::factory()->create();
+        $client = Client::factory()->create();
         $product = Product::factory()->create(['name' => 'Widget A', 'stock' => 100, 'price' => '50.00']);
-        $sale    = Sale::factory()->create([
-            'client_id'      => $client->id,
-            'sale_date'      => now()->subDays(5)->toDateString(),
+        $sale = Sale::factory()->create([
+            'client_id' => $client->id,
+            'sale_date' => now()->subDays(5)->toDateString(),
             'daily_sequence' => 1,
-            'total'          => '50.00',
+            'total' => '50.00',
         ]);
         SaleItem::factory()->create([
-            'sale_id'    => $sale->id,
+            'sale_id' => $sale->id,
             'product_id' => $product->id,
             'service_id' => null,
-            'item_name'  => 'Widget A', // snapshot at sale time
-            'quantity'   => 1,
+            'item_name' => 'Widget A', // snapshot at sale time
+            'quantity' => 1,
             'unit_price' => '50.00',
-            'subtotal'   => '50.00',
+            'subtotal' => '50.00',
         ]);
 
         // Rename the product AFTER the sale
@@ -364,22 +364,22 @@ class DashboardControllerTest extends TestCase
 
     public function test_top_products_survives_product_soft_delete(): void
     {
-        $client  = Client::factory()->create();
+        $client = Client::factory()->create();
         $product = Product::factory()->create(['name' => 'Durable Widget', 'stock' => 100, 'price' => '75.00']);
-        $sale    = Sale::factory()->create([
-            'client_id'      => $client->id,
-            'sale_date'      => now()->subDays(5)->toDateString(),
+        $sale = Sale::factory()->create([
+            'client_id' => $client->id,
+            'sale_date' => now()->subDays(5)->toDateString(),
             'daily_sequence' => 1,
-            'total'          => '75.00',
+            'total' => '75.00',
         ]);
         SaleItem::factory()->create([
-            'sale_id'    => $sale->id,
+            'sale_id' => $sale->id,
             'product_id' => $product->id,
             'service_id' => null,
-            'item_name'  => 'Durable Widget',
-            'quantity'   => 1,
+            'item_name' => 'Durable Widget',
+            'quantity' => 1,
             'unit_price' => '75.00',
-            'subtotal'   => '75.00',
+            'subtotal' => '75.00',
         ]);
 
         // Soft-delete the product AFTER the sale
@@ -398,26 +398,26 @@ class DashboardControllerTest extends TestCase
 
     public function test_top_products_excludes_service_line_items(): void
     {
-        $client  = Client::factory()->create();
-        $date    = now()->subDays(5)->toDateString();
+        $client = Client::factory()->create();
+        $date = now()->subDays(5)->toDateString();
 
         // 3 product lines
         for ($i = 1; $i <= 3; $i++) {
             $product = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
-            $sale    = Sale::factory()->create([
-                'client_id'      => $client->id,
-                'sale_date'      => $date,
+            $sale = Sale::factory()->create([
+                'client_id' => $client->id,
+                'sale_date' => $date,
                 'daily_sequence' => $i,
-                'total'          => '10.00',
+                'total' => '10.00',
             ]);
             SaleItem::factory()->create([
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'product_id' => $product->id,
                 'service_id' => null,
-                'item_name'  => $product->name,
-                'quantity'   => 1,
+                'item_name' => $product->name,
+                'quantity' => 1,
                 'unit_price' => '10.00',
-                'subtotal'   => '10.00',
+                'subtotal' => '10.00',
             ]);
         }
 
@@ -427,19 +427,19 @@ class DashboardControllerTest extends TestCase
         $service = Service::factory()->create();
         for ($i = 4; $i <= 5; $i++) {
             $sale = Sale::factory()->create([
-                'client_id'      => $client->id,
-                'sale_date'      => $date,
+                'client_id' => $client->id,
+                'sale_date' => $date,
                 'daily_sequence' => $i,
-                'total'          => '20.00',
+                'total' => '20.00',
             ]);
             SaleItem::factory()->create([
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'product_id' => null,
                 'service_id' => $service->id,
-                'item_name'  => $service->name,
-                'quantity'   => 1,
+                'item_name' => $service->name,
+                'quantity' => 1,
                 'unit_price' => '20.00',
-                'subtotal'   => '20.00',
+                'subtotal' => '20.00',
             ]);
         }
 
@@ -458,21 +458,21 @@ class DashboardControllerTest extends TestCase
 
         for ($i = 1; $i <= 8; $i++) {
             $client = Client::factory()->create();
-            $sale   = Sale::factory()->create([
-                'client_id'      => $client->id,
-                'sale_date'      => $date,
+            $sale = Sale::factory()->create([
+                'client_id' => $client->id,
+                'sale_date' => $date,
                 'daily_sequence' => 1,
-                'total'          => '10.00',
+                'total' => '10.00',
             ]);
             $product = Product::factory()->create(['stock' => 100, 'price' => '10.00']);
             SaleItem::factory()->create([
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'product_id' => $product->id,
                 'service_id' => null,
-                'item_name'  => $product->name,
-                'quantity'   => 1,
+                'item_name' => $product->name,
+                'quantity' => 1,
                 'unit_price' => '10.00',
-                'subtotal'   => '10.00',
+                'subtotal' => '10.00',
             ]);
         }
 
@@ -486,26 +486,26 @@ class DashboardControllerTest extends TestCase
 
     public function test_top_clients_ordered_desc_by_revenue(): void
     {
-        $date     = now()->subDays(5)->toDateString();
+        $date = now()->subDays(5)->toDateString();
         $revenues = ['500.00', '200.00', '350.00'];
 
         foreach ($revenues as $idx => $rev) {
-            $client  = Client::factory()->create();
+            $client = Client::factory()->create();
             $product = Product::factory()->create(['stock' => 100, 'price' => $rev]);
-            $sale    = Sale::factory()->create([
-                'client_id'      => $client->id,
-                'sale_date'      => $date,
+            $sale = Sale::factory()->create([
+                'client_id' => $client->id,
+                'sale_date' => $date,
                 'daily_sequence' => 1,
-                'total'          => $rev,
+                'total' => $rev,
             ]);
             SaleItem::factory()->create([
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'product_id' => $product->id,
                 'service_id' => null,
-                'item_name'  => $product->name,
-                'quantity'   => 1,
+                'item_name' => $product->name,
+                'quantity' => 1,
                 'unit_price' => $rev,
-                'subtotal'   => $rev,
+                'subtotal' => $rev,
             ]);
         }
 
@@ -525,9 +525,9 @@ class DashboardControllerTest extends TestCase
     {
         $client = Client::factory()->create(['name' => 'Deleted Corp']);
         $this->makeSale([
-            'client_id'  => $client->id,
-            'sale_date'  => now()->subDays(5)->toDateString(),
-            'total'      => '99.00',
+            'client_id' => $client->id,
+            'sale_date' => now()->subDays(5)->toDateString(),
+            'total' => '99.00',
         ]);
 
         // Soft-delete the client — sets deleted_at, row remains (RESTRICT FK prevents hard-delete)
@@ -554,7 +554,7 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=7d');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('total_sales', 1);
+            ->assertJsonPath('total_sales', 1);
     }
 
     // ── §4.23 — period 30d filters window ────────────────────────────────────
@@ -569,7 +569,7 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=30d');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('total_sales', 2);
+            ->assertJsonPath('total_sales', 2);
     }
 
     // ── §4.24 — period 90d filters window ────────────────────────────────────
@@ -584,6 +584,6 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/dashboard?period=90d');
 
         $response->assertStatus(200)
-                 ->assertJsonPath('total_sales', 2);
+            ->assertJsonPath('total_sales', 2);
     }
 }

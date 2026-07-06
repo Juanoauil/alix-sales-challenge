@@ -26,12 +26,12 @@ class SaleSeeder extends Seeder
     {
         mt_srand(42);
 
-        $clients  = Client::orderBy('id')->get();
+        $clients = Client::orderBy('id')->get();
         $products = Product::orderBy('id')->get();
         $services = Service::orderBy('id')->get();
 
         $sequences = [];
-        $today     = Carbon::today();
+        $today = Carbon::today();
 
         for ($daysAgo = 90; $daysAgo >= 0; $daysAgo--) {
             $date = $today->copy()->subDays($daysAgo)->format('Y-m-d');
@@ -40,20 +40,20 @@ class SaleSeeder extends Seeder
             // Creates natural gaps + busier days for chart variability.
             $roll = mt_rand(0, 99);
             $salesToday = match (true) {
-                $roll < 10  => 0,
-                $roll < 60  => 1,
-                $roll < 90  => 2,
-                default     => 3,
+                $roll < 10 => 0,
+                $roll < 60 => 1,
+                $roll < 90 => 2,
+                default => 3,
             };
 
             for ($s = 0; $s < $salesToday; $s++) {
                 $client = $clients[mt_rand(0, count($clients) - 1)];
 
                 $itemCount = mt_rand(1, 3);
-                $items     = [];
+                $items = [];
 
                 for ($i = 0; $i < $itemCount; $i++) {
-                    $qty       = mt_rand(1, 5);
+                    $qty = mt_rand(1, 5);
                     $isProduct = mt_rand(0, 99) < 70;
 
                     if ($isProduct) {
@@ -61,25 +61,25 @@ class SaleSeeder extends Seeder
                         $items[] = [
                             'product_id' => $p->id,
                             'service_id' => null,
-                            'item_name'  => $p->name,
-                            'quantity'   => $qty,
+                            'item_name' => $p->name,
+                            'quantity' => $qty,
                             'unit_price' => $p->price,
-                            'subtotal'   => bcmul($p->price, (string) $qty, 2),
+                            'subtotal' => bcmul($p->price, (string) $qty, 2),
                         ];
                     } else {
                         $sv = $services[mt_rand(0, count($services) - 1)];
                         $items[] = [
                             'product_id' => null,
                             'service_id' => $sv->id,
-                            'item_name'  => $sv->name,
-                            'quantity'   => $qty,
+                            'item_name' => $sv->name,
+                            'quantity' => $qty,
                             'unit_price' => $sv->price,
-                            'subtotal'   => bcmul($sv->price, (string) $qty, 2),
+                            'subtotal' => bcmul($sv->price, (string) $qty, 2),
                         ];
                     }
                 }
 
-                $seqKey            = "{$client->id}:{$date}";
+                $seqKey = "{$client->id}:{$date}";
                 $sequences[$seqKey] = ($sequences[$seqKey] ?? 0) + 1;
 
                 $this->createSale($client->id, $date, $sequences[$seqKey], $items);
@@ -87,20 +87,16 @@ class SaleSeeder extends Seeder
         }
     }
 
-    /**
-     * Create a sale with its line items, bypassing SaleService.
-     *
-     * @param  array<array<string, mixed>>  $items
-     */
+    /** @param array<array<string, mixed>> $items */
     private function createSale(int $clientId, string $saleDate, int $dailySequence, array $items): void
     {
         $total = collect($items)->sum('subtotal');
 
         $sale = Sale::create([
-            'client_id'      => $clientId,
-            'sale_date'      => $saleDate,
+            'client_id' => $clientId,
+            'sale_date' => $saleDate,
             'daily_sequence' => $dailySequence,
-            'total'          => $total,
+            'total' => $total,
         ]);
 
         $sale->items()->createMany($items);

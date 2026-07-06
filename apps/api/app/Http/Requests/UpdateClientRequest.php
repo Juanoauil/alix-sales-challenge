@@ -14,7 +14,7 @@ class UpdateClientRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'  => ['sometimes', 'required', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
         ];

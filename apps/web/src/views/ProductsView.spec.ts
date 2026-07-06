@@ -7,7 +7,9 @@ import ProductsView from './ProductsView.vue'
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 const { mockList, mockCreate, mockRemove, mockProductsStore } = vi.hoisted(() => {
   const mockList = vi.fn().mockResolvedValue(undefined)
-  const mockCreate = vi.fn().mockResolvedValue({ id: 11, name: 'Widget X', price: '9.99', stock: 5 })
+  const mockCreate = vi
+    .fn()
+    .mockResolvedValue({ id: 11, name: 'Widget X', price: '9.99', stock: 5 })
   const mockRemove = vi.fn().mockResolvedValue(undefined)
 
   const mockProductsStore = {

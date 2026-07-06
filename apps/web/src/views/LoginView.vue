@@ -28,7 +28,7 @@ const onSubmit = handleSubmit(async (values) => {
   try {
     await auth.login(values.email, values.password)
     router.push({ name: 'dashboard' })
-  } catch (error) {
+  } catch {
     submitError.value = 'Invalid credentials. Please try again.'
   }
 })
@@ -41,14 +41,14 @@ const onSubmit = handleSubmit(async (values) => {
         <CardTitle>Log in</CardTitle>
       </CardHeader>
       <CardContent>
-        <form @submit="onSubmit" novalidate class="grid gap-md">
+        <form novalidate class="grid gap-md" @submit="onSubmit">
           <div class="grid gap-xs">
             <Label for="email">Email</Label>
             <Input
               id="email"
+              v-model="email"
               type="email"
               autocomplete="email"
-              v-model="email"
               v-bind="emailAttrs"
               :aria-invalid="!!errors.email"
             />
@@ -61,9 +61,9 @@ const onSubmit = handleSubmit(async (values) => {
             <Label for="password">Password</Label>
             <Input
               id="password"
+              v-model="password"
               type="password"
               autocomplete="current-password"
-              v-model="password"
               v-bind="passwordAttrs"
               :aria-invalid="!!errors.password"
             />

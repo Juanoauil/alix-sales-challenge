@@ -11,9 +11,9 @@ export interface SaleItem {
   id: number
   product_id: number | null
   service_id: number | null
-  item_name: string        // ADR-5: snapshot
+  item_name: string // ADR-5: snapshot
   quantity: number
-  unit_price: string       // decimal serialised as string
+  unit_price: string // decimal serialised as string
   subtotal: string
   product?: Product | null // populated on show via eager-load (withTrashed)
   service?: Service | null
@@ -27,11 +27,11 @@ export interface SaleItem {
 export interface Sale {
   id: number
   client_id: number
-  client?: Client | null   // populated via withTrashed eager-load (ADR-8)
-  sale_date: string        // ISO date YYYY-MM-DD
+  client?: Client | null // populated via withTrashed eager-load (ADR-8)
+  sale_date: string // ISO date YYYY-MM-DD
   daily_sequence: number
-  total: string            // decimal as string
-  items?: SaleItem[]       // populated on show only, NOT on index (ADR-11)
+  total: string // decimal as string
+  items?: SaleItem[] // populated on show only, NOT on index (ADR-11)
   created_at: string
   updated_at: string
 }
@@ -52,7 +52,7 @@ export interface SaleLineItemPayload {
  */
 export interface SalePayload {
   client_id: number
-  sale_date: string        // YYYY-MM-DD
+  sale_date: string // YYYY-MM-DD
   items: SaleLineItemPayload[]
 }
 

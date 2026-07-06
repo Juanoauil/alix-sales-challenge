@@ -1,0 +1,23 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint-frontend:
+      root: apps/web
+      glob: "*.{ts,mts,tsx,vue,js,mjs}"
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    format-frontend:
+      root: apps/web
+      glob: "*.{ts,mts,tsx,vue,js,mjs,json,css,md}"
+      exclude:
+        - "apps/web/src/components/ui/**"
+        - "apps/web/pnpm-lock.yaml"
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+
+    pint-backend:
+      root: apps/api
+      glob: "*.php"
+      run: ./vendor/bin/pint {staged_files}
+      stage_fixed: true

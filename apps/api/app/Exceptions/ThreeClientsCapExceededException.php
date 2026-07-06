@@ -30,7 +30,7 @@ class ThreeClientsCapExceededException extends RuntimeException implements Respo
 
         return response()->json([
             'message' => $message,
-            'errors'  => [
+            'errors' => [
                 'items' => [$message],
             ],
         ], 422);

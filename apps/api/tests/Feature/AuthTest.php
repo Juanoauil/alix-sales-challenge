@@ -47,9 +47,9 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertOk()
-                 ->assertJsonStructure(['id', 'name', 'email'])
-                 ->assertJsonMissing(['password'])
-                 ->assertJsonMissing(['remember_token']);
+            ->assertJsonStructure(['id', 'name', 'email'])
+            ->assertJsonMissing(['password'])
+            ->assertJsonMissing(['remember_token']);
     }
 
     public function test_login_fails_with_invalid_credentials(): void
@@ -60,7 +60,7 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors(['email']);
     }
 
     public function test_login_validates_email_field(): void
@@ -70,7 +70,7 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors(['email']);
     }
 
     public function test_login_validates_invalid_email_format(): void
@@ -81,7 +81,7 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors(['email']);
     }
 
     public function test_authenticated_user_can_get_own_data(): void
@@ -89,12 +89,12 @@ class AuthTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/user');
 
         $response->assertOk()
-                 ->assertJson([
-                     'id' => $this->user->id,
-                     'email' => 'admin@alix.com',
-                 ])
-                 ->assertJsonMissing(['password'])
-                 ->assertJsonMissing(['remember_token']);
+            ->assertJson([
+                'id' => $this->user->id,
+                'email' => 'admin@alix.com',
+            ])
+            ->assertJsonMissing(['password'])
+            ->assertJsonMissing(['remember_token']);
     }
 
     public function test_unauthenticated_request_to_protected_route_returns_401_json(): void

@@ -77,7 +77,9 @@ const onSubmit = handleSubmit(async (values) => {
   } catch (e: unknown) {
     // Map 422 field errors from the backend into Vee-Validate field-level errors.
     // Pattern carried from LoginView (ADR-F4 / design §7 error handling).
-    const axiosErr = e as { response?: { status?: number; data?: { errors?: Record<string, string[]>; message?: string } } }
+    const axiosErr = e as {
+      response?: { status?: number; data?: { errors?: Record<string, string[]>; message?: string } }
+    }
     if (axiosErr.response?.status === 422 && axiosErr.response.data?.errors) {
       const fieldErrors: Record<string, string> = {}
       for (const [field, messages] of Object.entries(axiosErr.response.data.errors)) {

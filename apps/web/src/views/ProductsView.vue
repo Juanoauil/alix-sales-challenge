@@ -9,7 +9,14 @@ import ProductForm from '@/components/entities/ProductForm.vue'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
 
 // ADR-F2: Sheet (slide-over) for create/edit — grid stays mounted, state preserved.
 // ADR-F3: AG Grid Community client-side row model — native sort/filter.
@@ -198,7 +205,12 @@ onMounted(() => {
       class="flex items-center justify-between rounded-md bg-error-container px-md py-sm text-sm text-on-error-container"
     >
       <span>{{ productsStore.error }}</span>
-      <button class="ml-md text-xs underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" @click="productsStore.list()">Retry</button>
+      <button
+        class="ml-md text-xs underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        @click="productsStore.list()"
+      >
+        Retry
+      </button>
     </div>
 
     <!-- Skeleton — first-load only, while loading and no items yet (ADR-1) -->
@@ -224,11 +236,7 @@ onMounted(() => {
     </EmptyState>
 
     <!-- AG Grid — client-side row model (ADR-F3) -->
-    <div
-      v-else
-      class="flex-1"
-      @click="onCellClicked"
-    >
+    <div v-else class="flex-1" @click="onCellClicked">
       <AgGridVue
         class="h-full w-full"
         :theme="themeQuartz"
@@ -245,28 +253,38 @@ onMounted(() => {
     </div>
 
     <!-- Sheet — create / edit form (ADR-F2) -->
-    <Sheet :open="sheetOpen" @update:open="(v) => { if (!v) closeSheet() }">
+    <Sheet
+      :open="sheetOpen"
+      @update:open="
+        (v) => {
+          if (!v) closeSheet()
+        }
+      "
+    >
       <SheetContent side="right" class="w-full sm:max-w-[28rem] overflow-y-auto p-lg">
         <SheetHeader class="mb-lg">
           <SheetTitle>{{ formMode === 'create' ? 'New Product' : 'Edit Product' }}</SheetTitle>
         </SheetHeader>
-        <ProductForm
-          :mode="formMode"
-          :initial-data="selectedProduct"
-          @success="onFormSuccess"
-        />
+        <ProductForm :mode="formMode" :initial-data="selectedProduct" @success="onFormSuccess" />
       </SheetContent>
     </Sheet>
 
     <!-- Dialog — delete confirmation (ADR-F9) -->
-    <Dialog :open="deleteDialogOpen" @update:open="(v) => { if (!v) cancelDelete() }">
+    <Dialog
+      :open="deleteDialogOpen"
+      @update:open="
+        (v) => {
+          if (!v) cancelDelete()
+        }
+      "
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete Product</DialogTitle>
           <DialogDescription>
             Are you sure you want to delete
-            <strong>{{ productToDelete?.name }}</strong>?
-            This action cannot be undone.
+            <strong>{{ productToDelete?.name }}</strong
+            >? This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter class="flex justify-end gap-x-sm pt-md">

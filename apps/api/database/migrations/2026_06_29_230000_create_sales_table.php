@@ -7,11 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
-     *
-     * ADR-1: header-detail schema — sales holds one row per sale.
-     * ADR-4: UNIQUE(client_id, sale_date, daily_sequence) — defense-in-depth backstop.
-     * ADR-9: no deleted_at — sales are append-only.
+     * ADR-1: header-detail schema. ADR-4: UNIQUE backstop. ADR-9: no deleted_at.
      * ADR-10: daily_sequence per (client_id, sale_date).
      */
     public function up(): void
@@ -26,9 +22,9 @@ return new class extends Migration
 
             // FK → clients(id) ON DELETE RESTRICT
             $table->foreign('client_id')
-                  ->references('id')
-                  ->on('clients')
-                  ->restrictOnDelete();
+                ->references('id')
+                ->on('clients')
+                ->restrictOnDelete();
 
             // Indexes for server-side filtering (ADR-11)
             $table->index('client_id');
@@ -39,9 +35,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('sales');

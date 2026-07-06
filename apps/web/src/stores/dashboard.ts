@@ -14,7 +14,7 @@ import type { DashboardData, Period } from '@/types/dashboard'
 export const useDashboardStore = defineStore('dashboard', () => {
   const current = ref<DashboardData | null>(null)
   const loading = ref(false)
-  const error   = ref<string | null>(null)
+  const error = ref<string | null>(null)
 
   /**
    * Fetch the dashboard aggregate for the given period.

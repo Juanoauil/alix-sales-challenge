@@ -5,53 +5,50 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import ServicesView from './ServicesView.vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
-const {
-  mockServicesList,
-  mockProductsList,
-  mockServicesStore,
-  mockProductsStore,
-} = vi.hoisted(() => {
-  const mockServicesList = vi.fn().mockResolvedValue(undefined)
-  const mockProductsList = vi.fn().mockResolvedValue(undefined)
+const { mockServicesList, mockProductsList, mockServicesStore, mockProductsStore } = vi.hoisted(
+  () => {
+    const mockServicesList = vi.fn().mockResolvedValue(undefined)
+    const mockProductsList = vi.fn().mockResolvedValue(undefined)
 
-  const mockServicesStore = {
-    items: [
-      {
-        id: 1,
-        name: 'Premium Support',
-        price: '99.99',
-        required_product: { id: 1, name: 'Widget A' },
-        required_product_id: 1,
-      },
-      {
-        id: 2,
-        name: 'Basic Consulting',
-        price: '49.99',
-        required_product: { id: 2, name: 'Gadget B' },
-        required_product_id: 2,
-      },
-    ],
-    loading: false,
-    error: null as string | null,
-    list: mockServicesList,
-    create: vi.fn().mockResolvedValue({}),
-    remove: vi.fn().mockResolvedValue(undefined),
-    update: vi.fn(),
-  }
+    const mockServicesStore = {
+      items: [
+        {
+          id: 1,
+          name: 'Premium Support',
+          price: '99.99',
+          required_product: { id: 1, name: 'Widget A' },
+          required_product_id: 1,
+        },
+        {
+          id: 2,
+          name: 'Basic Consulting',
+          price: '49.99',
+          required_product: { id: 2, name: 'Gadget B' },
+          required_product_id: 2,
+        },
+      ],
+      loading: false,
+      error: null as string | null,
+      list: mockServicesList,
+      create: vi.fn().mockResolvedValue({}),
+      remove: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn(),
+    }
 
-  const mockProductsStore = {
-    // Start with items already loaded — tests the guard (should NOT call list again)
-    items: [
-      { id: 1, name: 'Widget A', price: '19.99', stock: 10 },
-      { id: 2, name: 'Gadget B', price: '5.00', stock: 100 },
-    ],
-    loading: false,
-    error: null as string | null,
-    list: mockProductsList,
-  }
+    const mockProductsStore = {
+      // Start with items already loaded — tests the guard (should NOT call list again)
+      items: [
+        { id: 1, name: 'Widget A', price: '19.99', stock: 10 },
+        { id: 2, name: 'Gadget B', price: '5.00', stock: 100 },
+      ],
+      loading: false,
+      error: null as string | null,
+      list: mockProductsList,
+    }
 
-  return { mockServicesList, mockProductsList, mockServicesStore, mockProductsStore }
-})
+    return { mockServicesList, mockProductsList, mockServicesStore, mockProductsStore }
+  },
+)
 
 // ── Store mocks ────────────────────────────────────────────────────────────────
 vi.mock('@/stores/services', () => ({

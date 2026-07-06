@@ -1,0 +1,81 @@
+schema: spec-driven
+
+context: |
+  Sales management web app for AlixPartners Elevation challenge.
+  Frontend: Vue 3 + TypeScript (strict) + Composition API + Pinia + Vue Router + Tailwind v4 + shadcn-vue + AG Grid + AG Charts + Vee-Validate + Zod.
+  Backend: Laravel + Sanctum (SPA token) + Postgres + hybrid architecture (thin controllers + Services for business rules + FormRequests + Eloquent).
+  Architecture: monorepo (apps/api/ Laravel, apps/web/ Vue), single-command Docker Compose.
+  Testing: Vitest + Vue Testing Library (frontend), PHPUnit (backend). No e2e.
+  Conventions: Conventional Commits, TypeScript strict, PSR-12 for PHP.
+
+strict_tdd: false
+
+rules:
+  proposal:
+    - Include a rollback plan for risky changes (DB migrations, breaking API changes)
+    - Identify affected apps (apps/api/, apps/web/, docker/)
+    - State explicit acceptance criteria the user can validate
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+    - Each business rule from requirements.md gets its own scenario
+  design:
+    - Document the Laravel Service layer for any business rule (3-client/day, daily_sequence, stock, service-product dependency)
+    - Include sequence diagrams for the sales-registration flow and auth flow
+    - Justify deviations from the JD's listed stack (e.g., Postgres instead of SQL Server)
+  tasks:
+    - Group by phase (infra, backend, frontend, testing, docs)
+    - Hierarchical numbering (1.1, 1.2)
+    - Each task completable in one focused session
+  apply:
+    - Follow Vue 3 Composition API + <script setup> only — no Options API
+    - Backend: thin controllers, business logic in Services under app/Domain/{Bounded}/Services/
+    - Use FormRequests for validation, never inline validation in controllers
+    - Frontend: TypeScript strict, all components typed, no `any` without a comment justifying it
+    - Use shadcn-vue components as primitives; compose features on top
+    tdd: false
+    test_command: ""
+  verify:
+    - Run backend tests via `docker compose exec api php artisan test`
+    - Run frontend tests via `docker compose exec web pnpm test`
+    - Confirm each spec scenario maps to at least one automated or manual test
+    test_command: ""
+    build_command: ""
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas
+    - Update README.md when a user-facing change is archived
+
+testing:
+  detected_at: 2026-06-26
+  strict_tdd: false
+  notes: |
+    Test infrastructure is NOT installed yet. Will be bootstrapped during the
+    `setup-monorepo-docker` change. After that change is archived, re-run
+    sdd-init or update this section manually to flip strict_tdd to true.
+  runner:
+    framework: null
+    command: null
+  layers:
+    unit:
+      available: false
+      tool: "planned: Vitest (web) + PHPUnit (api)"
+    integration:
+      available: false
+      tool: "planned: Vue Testing Library (web) + PHPUnit feature tests (api)"
+    e2e:
+      available: false
+      tool: "explicitly out of scope"
+  coverage:
+    available: false
+    command: null
+  quality:
+    linter:
+      available: false
+      tool: "planned: ESLint (web) + Laravel Pint (api)"
+    type_checker:
+      available: false
+      tool: "planned: vue-tsc (web)"
+    formatter:
+      available: false
+      tool: "planned: Prettier (web) + Laravel Pint (api)"

@@ -49,6 +49,33 @@ First build takes a few minutes. When ready, open http://localhost:5173
 docker compose down -v
 ```
 
+## Development setup (contributors)
+
+Optional but recommended if you're going to push commits:
+
+```bash
+# Frontend deps (ESLint + Prettier + Vitest + build tools)
+cd apps/web && pnpm install && cd ../..
+
+# Git hooks — runs Pint / ESLint / Prettier on staged files before commit
+brew install lefthook   # macOS/Linux; for Windows use `npm i -g @evilmartians/lefthook`
+lefthook install
+```
+
+Manual commands (from each app):
+
+```bash
+# apps/web
+pnpm lint          # ESLint --fix
+pnpm format        # Prettier --write
+pnpm type-check    # vue-tsc --noEmit
+pnpm test          # Vitest
+
+# apps/api
+php artisan pint   # Laravel Pint (PHP formatting)
+php artisan test   # PHPUnit
+```
+
 ## Author
 
 Juan Diego Auil — [GitHub](https://github.com/Juanoauil) · [juan.auil@radiumrocket.com](mailto:juan.auil@radiumrocket.com)

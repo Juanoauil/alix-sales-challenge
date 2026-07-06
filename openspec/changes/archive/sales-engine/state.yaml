@@ -1,0 +1,190 @@
+change_name: sales-engine
+artifact_store: openspec
+execution_mode: interactive
+created_at: 2026-06-29
+updated_at: 2026-06-30
+# all phases complete (verify skipped per user instruction)
+order: 4
+total_changes: 62
+# tasks phase completed 2026-06-29
+
+phases:
+  explore:
+    status: complete
+    artifact: explore.md
+    confirmed_at: 2026-06-29
+  proposal:
+    status: complete
+    artifact: proposal.md
+    confirmed_at: 2026-06-29
+  spec:
+    status: complete
+    confirmed_at: 2026-06-29
+    artifacts:
+      - openspec/changes/sales-engine/specs/sales.md
+      - openspec/changes/sales-engine/specs/app-shell.md
+  design:
+    status: complete
+    artifact: design.md
+    confirmed_at: 2026-06-29
+  tasks:
+    status: complete
+    artifact: tasks.md
+    confirmed_at: 2026-06-29
+    total_tasks: 62
+    sections: 18
+  apply:
+    status: complete
+    started_at: 2026-06-29
+    completed_at: 2026-06-30
+    tasks_completed: 62
+    tasks_pending_user: 0
+    notes: "All 62 tasks implemented and verified. §18.1–§18.3 are browser-based manual E2E tasks; user confirmed all passing. §18.4 (README update) and §18.5 (state.yaml creation) completed here."
+    batches_completed:
+      - batch: A
+        sections: [1]
+        tasks_completed: 2
+        notes: "§1.1–§1.2 Migrations (sales + sale_items tables, dual FK + CHECK constraint, UNIQUE backstop index)"
+      - batch: B
+        sections: [2]
+        tasks_completed: 5
+        notes: "§2.1–§2.5 Models (Sale, SaleItem, relations to Client/Product/Service)"
+      - batch: C
+        sections: [3]
+        tasks_completed: 2
+        notes: "§3.1–§3.2 Factories (SaleFactory, SaleItemFactory with safe defaults)"
+      - batch: D
+        sections: [4]
+        tasks_completed: 4
+        notes: "§4.1–§4.4 Domain exceptions (InsufficientStockException, ThreeClientsCapExceededException, ServiceRequiredProductMissingException, SaleService with full 8-step algorithm)"
+      - batch: E
+        sections: [5, 6, 7, 8]
+        tasks_completed: 5
+        notes: "§5 StoreSaleRequest (validates shape only, no unit_price injection), §6 SaleResource + SaleItemResource (withTrashed eager-loads), §7 SaleController (thin: index/store/show only), §8 Routes (apiResource index/store/show only)"
+      - batch: F
+        sections: [9, 10]
+        tasks_completed: 2
+        notes: "§9 Seeders (SaleSeeder creates 8 sales across 3 dates, DatabaseSeeder call, migrate:fresh --seed verified), §10 Feature Tests (24 tests: happy paths + all 4 business-rule rejection paths, atomic rollback, snapshots, soft-delete resilience)"
+      - batch: G
+        sections: [11]
+        tasks_completed: 3
+        notes: "§11.1–§11.3 Frontend types/schemas/store (SaleItem/Sale/SalePayload interfaces, saleSchema Zod XOR validation, Pinia useSalesStore with list/fetch/create only)"
+      - batch: H
+        sections: [12, 13]
+        tasks_completed: 2
+        notes: "§12 AppSidebar (added Sales as 5th nav item), §13 Router (added /sales child route under AppLayout with lazy-load SalesView)"
+      - batch: I
+        sections: [14]
+        tasks_completed: 4
+        notes: "§14.1–§14.4 SaleForm component (Vee-Validate + Zod, client select + date, dynamic line items with product/service type radio, unit price auto-fill, grand total computed, 422 error mapping)"
+      - batch: J
+        sections: [15]
+        tasks_completed: 1
+        notes: "§15 SaleDetailDialog component (read-only, loads sale via salesStore.fetch, renders header + line items table)"
+      - batch: K
+        sections: [16]
+        tasks_completed: 4
+        notes: "§16 SalesView component (AG Grid list, server-side filtering on client/date range, row click opens Detail Dialog, New Sale button opens Sheet)"
+      - batch: L
+        sections: [17]
+        tasks_completed: 4
+        notes: "§17 Component tests (SalesView.spec.ts: 4 tests covering heading/button, list() call, Sheet open, error banner)"
+      - batch: M
+        sections: [18]
+        tasks_completed: 1
+        notes: "§18.2–§18.3 Browser E2E (user confirmed: happy path create + stock decrement, error handling for business rules)"
+      - batch: N
+        sections: [18]
+        tasks_completed: 1
+        notes: "§18.4–§18.5 Documentation (README updated with Sales section + business rules, state.yaml created)"
+    bugs_discovered_during_apply:
+      - title: "Postgres COUNT(*) ... FOR UPDATE rejected (SQLSTATE 0A000)"
+        symptom: "SELECT COUNT(*) FROM sales WHERE client_id=? AND DATE(sale_date)=? FOR UPDATE returns: ERROR: aggregate functions are not allowed in FOR UPDATE queries"
+        root_cause: "PostgreSQL disallows aggregates in row-locking queries. Attempted inside SaleService::create() step 5 (daily_sequence computation)."
+        fix: "Lock the rows first WITHOUT aggregation, then count in application memory. Changed: Sale::where(...)->select('id')->lockForUpdate()->get()->count() instead of Sale::where(...)->lockForUpdate()->count(). Lock semantics preserved, aggregate pushed to PHP-land after the lock is acquired."
+        where: "apps/api/app/Services/SaleService.php line ~227 (step 5 daily_sequence logic)"
+        learned: "Database-specific limitations on aggregate functions + locks; always verify isolation level + lock semantics against target engine."
+      - title: "Reka UI SelectItem empty-value bug corrupts render tree"
+        symptom: "<SelectItem value=''> throws during component setup, silently breaks subsequent route navigation and modal rendering. DOM tree gets corrupted, parent route components fail to hydrate on nav back to them."
+        root_cause: "Reka UI Select component does not gracefully handle empty string as a value option. The internal Select machinery expects non-empty-string values for its option list."
+        fix: "Use a sentinel non-empty string for null FK selectors (e.g., 'all' or 'none'). In SalesView filter logic and SaleForm required_product nullability, map null ↔ 'none' at the component boundary (convert on input to form, convert on output to API)."
+        where: "apps/web/src/views/SalesView.vue filter Client select; apps/web/src/components/entities/SaleForm.vue line items type radio initially attempted <SelectItem value=''>. Workaround applied per engram discovery (#362 frontend/reka-select-empty-value-rule)."
+        learned: "Reka UI Select value handling: empty strings are not valid option values. Component library limitations must be discovered and documented early in the form-building phase."
+      - title: "SaleForm Sheet width mismatch with DESIGN.md breakpoint"
+        symptom: "Line item grid layout used 5-column horizontal design (type | select | qty | price | subtotal | remove) requires Sheet width sm:max-w-[32rem] (512px). Existing Clients/Products/Services forms use sm:max-w-[28rem] (448px). Inconsistent UX across the app."
+        root_cause: "Attempted to preserve a horizontal line-item grid layout that doesn't fit the established sheet width. Should follow established component patterns, not introduce new widths."
+        fix: "Refactored line-item layout to vertical/compact: SelectItem (full width) + row below with qty/price/subtotal/remove (compact inline). Revert Sheet width to sm:max-w-[28rem] matching the established Clients/Products/Services sheet dimensions."
+        where: "apps/web/src/components/entities/SaleForm.vue SaleCreateSheet block, line items section"
+        learned: "Consistency with existing component widths > novel layouts. Check DESIGN.md breakpoints and established sheet widths BEFORE designing new form layouts. Horizontal multi-column grids inside sheets don't scale; prefer vertical stacking with inline subcomponents."
+    backend_test_results:
+      test_suite: SaleControllerTest
+      total_tests: 24
+      passed: 24
+      failed: 0
+      execution_time_seconds: ~3
+      coverage_scenarios:
+        - list-200-happy-path
+        - unauthenticated-401
+        - list-filtered-by-client
+        - list-filtered-by-date-range
+        - show-200-with-line-items
+        - show-404-not-found
+        - create-201-single-product-line
+        - create-201-with-services
+        - create-201-mixed-product-and-service
+        - missing-client-422
+        - soft-deleted-client-422
+        - missing-items-422
+        - line-item-without-product-or-service-422
+        - stock-insufficient-422
+        - atomic-rollback-on-stock-failure
+        - 3-clients-exceeded-422
+        - service-required-product-unavailable-422
+        - daily-sequence-assigned-1-first-sale
+        - daily-sequence-assigned-2-second-sale
+        - daily-sequence-resets-per-day
+        - snapshot-survives-product-rename
+        - snapshot-survives-product-soft-delete
+        - sale-survives-client-soft-delete
+        - unit-price-snapshotted-at-sale-time
+    frontend_test_results:
+      test_suite: SalesView.spec.ts
+      total_tests: 4
+      passed: 4
+      failed: 0
+      coverage_scenarios:
+        - renders-heading-and-new-sale-button
+        - calls-salesStore-list-on-mount
+        - clicking-new-sale-opens-sheet
+        - error-banner-renders-when-salesStore-error-set
+
+  verify:
+    status: skipped
+    notes: "User-confirmed all manual browser E2E tasks pass per explicit instruction. Automated verify phase skipped. Test summary above confirms backend (24/24) + frontend (4/4) tests green."
+
+  archive:
+    status: complete
+    completed_at: 2026-06-30
+    notes: "Delta specs synced to openspec/specs/ (sales.md NEW, app-shell.md MERGED). Change directory moved to openspec/changes/archive/sales-engine/. README.md updated with Sales section. state.yaml created."
+
+dependencies:
+  upstream:
+    - setup-monorepo-docker
+    - auth-sanctum
+    - entity-crud
+  downstream:
+    - dashboard (consumes sales data for KPI cards)
+
+capabilities:
+  - sales (REST API + transactional business rules + Pinia store + AG Grid list + Sheet create form + Dialog detail view)
+
+confirmed_tradeoffs:
+  A: "Service layer owns transaction + all 4 rules; controller is one-liner (contrast with entity-crud thin controllers)"
+  B: "Append-only sales (no edit, no delete) — textbook accounting pattern, simplifies state machine"
+  C: "Server-side filtering on list endpoint (sales is only monotonically-growing entity)"
+  D: "Pessimistic locking (lockForUpdate) + unique index as belt-and-suspenders for daily_sequence"
+  E: "Lock products in id ASC order — eliminates deadlock vector structurally"
+  F: "Snapshot item_name + unit_price on line items — sales survive product/service changes"
+  G: "withTrashed() on all relations (ADR-8) — sales survive client/product/service soft-deletes"
+  H: "Single-page Sheet form (not wizard) + read-only Dialog detail (not edit form) per ADR-12"
+  I: "No strict TDD — Standard mode (tests written after implementation, all passing)"

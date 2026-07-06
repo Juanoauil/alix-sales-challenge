@@ -31,7 +31,7 @@ class ClientProductPurchaseCapExceededException extends RuntimeException impleme
 
         return response()->json([
             'message' => $message,
-            'errors'  => [
+            'errors' => [
                 'items' => [$message],
             ],
         ], 422);

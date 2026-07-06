@@ -10,11 +10,10 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // Idempotent: firstOrCreate prevents duplicates on re-seed.
         User::firstOrCreate(
             ['email' => 'admin@alix.com'],
             [
-                'name'     => 'Alix Admin',
+                'name' => 'Alix Admin',
                 'password' => Hash::make('password'),
             ]
         );

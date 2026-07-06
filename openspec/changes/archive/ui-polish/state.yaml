@@ -1,0 +1,42 @@
+change: ui-polish
+status: archived
+archived_at: 2026-06-30
+description: |
+  UI Polish — Single cross-cutting capability layer over Clients/Products/Services/Sales/Dashboard.
+  Implemented: Loading skeletons (5-row animate-pulse blocks), shared EmptyState component, toasts via
+  Pinia store actions, route transitions, focus-visible audit. 35 scenarios, 97 PHPUnit + 51 Vitest tests GREEN.
+
+requirements_met: 35/35
+critical_issues: 0
+warnings_resolved: 4 (iter1 → iter2, all from DashboardController)
+suggestions_pending: 3 (carry-over from iter1, non-blocking)
+
+blockers:
+  - title: §13 Manual E2E — user action required
+    description: |
+      §13.1-§13.5 (skeleton on slow network, route fades, focus walk with Tab, toast on mutations, empty states)
+      require browser testing. These are explicitly manual-only per ADR-7 (jsdom cannot reliably fire transitionend,
+      network simulation is brittle in automated testing). User must run through once in browser to confirm UX.
+      This is NOT a failure — it is deliberate design. Marked as blocking-user, not blocking-qa.
+
+post_verify_bug:
+  - title: Docker volume node_modules drift
+    topic_key: frontend/docker-node-modules-drift
+    impact: |
+      Vite dev server failed with "Failed to resolve import 'vue-sonner/style.css'" even after host pnpm install.
+      Root cause: Host node_modules ≠ container node_modules (separate named volume, stale after host pnpm add).
+      Fix: docker compose exec -T web pnpm install + docker compose restart web (clear Vite .vite/optimize-deps cache).
+
+      Lesson: Future sdd-verify runs for UI changes MUST include a Vite dev server smoke check
+      (e.g. curl http://localhost:5173/src/App.vue) in addition to Vitest + tsc + PHPUnit, to catch runtime
+      import errors that only manifest when deps load into Node. This was discovered AFTER verify iter2 GREEN
+      but before user testing.
+
+relevant_artifacts:
+  - openspec/specs/ui-polish.md
+  - openspec/changes/archive/ui-polish/proposal.md
+  - openspec/changes/archive/ui-polish/design.md
+  - openspec/changes/archive/ui-polish/specs/ui-polish.md
+  - openspec/changes/archive/ui-polish/tasks.md
+  - openspec/changes/archive/ui-polish/verify-report.md
+  - openspec/changes/archive/ui-polish/verify-report-iter2.md

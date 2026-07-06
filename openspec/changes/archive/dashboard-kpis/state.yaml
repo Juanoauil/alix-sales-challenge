@@ -1,0 +1,20 @@
+change: dashboard-kpis
+status: archived
+archived_at: 2026-06-30
+phases_complete:
+  - explore
+  - proposal
+  - spec
+  - design
+  - tasks
+  - apply
+  - verify
+  - archive
+artifact_store: openspec
+task_file: openspec/changes/archive/dashboard-kpis/tasks.md
+spec_file: openspec/specs/dashboard.md
+design_file: openspec/changes/archive/dashboard-kpis/design.md
+total_tasks: 55
+backend_tasks: 25
+frontend_tasks: 26
+docs_tasks: 4

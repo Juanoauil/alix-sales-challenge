@@ -31,8 +31,8 @@ class ClientControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson('/api/clients');
 
         $response->assertStatus(200)
-                 ->assertJsonStructure(['data', 'links', 'meta'])
-                 ->assertJsonCount(3, 'data');
+            ->assertJsonStructure(['data', 'links', 'meta'])
+            ->assertJsonCount(3, 'data');
     }
 
     public function test_unauthenticated_request_returns_401(): void
@@ -49,14 +49,14 @@ class ClientControllerTest extends TestCase
     public function test_authenticated_user_can_create_client(): void
     {
         $response = $this->actingAs($this->user)->postJson('/api/clients', [
-            'name'  => 'Acme Corp',
+            'name' => 'Acme Corp',
             'email' => 'acme@example.com',
             'phone' => '+54911111111',
         ]);
 
         $response->assertStatus(201)
-                 ->assertJsonStructure(['id', 'name', 'email', 'phone', 'created_at', 'updated_at'])
-                 ->assertJsonFragment(['name' => 'Acme Corp', 'email' => 'acme@example.com']);
+            ->assertJsonStructure(['id', 'name', 'email', 'phone', 'created_at', 'updated_at'])
+            ->assertJsonFragment(['name' => 'Acme Corp', 'email' => 'acme@example.com']);
 
         $this->assertDatabaseHas('clients', ['name' => 'Acme Corp', 'deleted_at' => null]);
     }
@@ -68,7 +68,7 @@ class ClientControllerTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-                 ->assertJsonFragment(['email' => null]);
+            ->assertJsonFragment(['email' => null]);
     }
 
     public function test_create_without_name_returns_422(): void
@@ -78,18 +78,18 @@ class ClientControllerTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['name']);
+            ->assertJsonValidationErrors(['name']);
     }
 
     public function test_create_with_invalid_email_returns_422(): void
     {
         $response = $this->actingAs($this->user)->postJson('/api/clients', [
-            'name'  => 'Acme',
+            'name' => 'Acme',
             'email' => 'not-an-email',
         ]);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors(['email']);
     }
 
     // -----------------------------------------------------------------------
@@ -103,8 +103,8 @@ class ClientControllerTest extends TestCase
         $response = $this->actingAs($this->user)->getJson("/api/clients/{$client->id}");
 
         $response->assertStatus(200)
-                 ->assertJsonStructure(['id', 'name', 'email', 'phone'])
-                 ->assertJsonFragment(['id' => $client->id]);
+            ->assertJsonStructure(['id', 'name', 'email', 'phone'])
+            ->assertJsonFragment(['id' => $client->id]);
     }
 
     public function test_show_non_existent_client_returns_404(): void
@@ -127,7 +127,7 @@ class ClientControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-                 ->assertJsonFragment(['phone' => '+54911111111', 'name' => $client->name]);
+            ->assertJsonFragment(['phone' => '+54911111111', 'name' => $client->name]);
     }
 
     public function test_unauthenticated_update_returns_401(): void
@@ -156,8 +156,8 @@ class ClientControllerTest extends TestCase
 
         // Does not appear in index
         $this->actingAs($this->user)
-             ->getJson('/api/clients')
-             ->assertJsonMissing(['id' => $client->id]);
+            ->getJson('/api/clients')
+            ->assertJsonMissing(['id' => $client->id]);
     }
 
     public function test_delete_non_existent_client_returns_404(): void

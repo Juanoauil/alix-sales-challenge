@@ -1,0 +1,151 @@
+change_name: entity-crud
+artifact_store: openspec
+execution_mode: interactive
+created_at: 2026-06-29
+updated_at: 2026-06-30
+# apply phase completed 2026-06-30 across 14 sub-batches
+order: 3
+total_changes: 62
+# tasks phase completed 2026-06-29
+
+phases:
+  explore:
+    status: complete
+    artifact: explore.md
+    confirmed_at: 2026-06-29
+  proposal:
+    status: complete
+    artifact: proposal.md
+    confirmed_at: 2026-06-29
+  spec:
+    status: complete
+    confirmed_at: 2026-06-29
+    artifacts:
+      - openspec/specs/app-shell.md
+      - openspec/specs/entity-clients.md
+      - openspec/specs/entity-products.md
+      - openspec/specs/entity-services.md
+  design:
+    status: complete
+    artifact: design.md
+    confirmed_at: 2026-06-29
+  tasks:
+    status: complete
+    artifact: tasks.md
+    confirmed_at: 2026-06-29
+    total_tasks: 62
+    sections: 14
+  apply:
+    status: complete
+    started_at: 2026-06-29
+    completed_at: 2026-06-30
+    tasks_completed: 59
+    tasks_pending_user: 3
+    notes: "§14.1–§14.3 are browser-based manual E2E tasks; agent cannot execute. All other 59 tasks implemented and verified."
+    batches_completed:
+      - batch: 1
+        sections: [1]
+        tasks_completed: 5
+        notes: "§1 shadcn-vue components — Sheet, Dialog, Select, Badge/Separator/Tooltip, Form (7+7+6+3+5 files)"
+      - batch: 2
+        sections: [2]
+        tasks_completed: 2
+        notes: "§2.1 JsonResource::withoutWrapping(), §2.2 3x apiResource routes inside auth:sanctum group"
+      - batch: 3
+        sections: [3]
+        tasks_completed: 7
+        notes: "§3 Clients backend — migration, model, factory, StoreRequest, UpdateRequest, Resource, Controller"
+      - batch: 4
+        sections: [4]
+        tasks_completed: 7
+        notes: "§4 Products backend — migration, model (SoftDeletes + dependentServices), factory, requests, resource, controller"
+      - batch: 5
+        sections: [5]
+        tasks_completed: 7
+        notes: "§5 Services backend — migration (FK nullOnDelete), model (belongsTo requiredProduct), factory, requests (Rule::exists + whereNull('deleted_at')), resource (whenLoaded), controller (with eager load)"
+      - batch: 6
+        sections: [6]
+        tasks_completed: 3
+        notes: "§6 Seeder (ClientSeeder/ProductSeeder/ServiceSeeder), migrate:fresh --seed (12/10/10), smoke tests via kernel dispatch"
+      - batch: 7
+        sections: [7]
+        tasks_completed: 7
+        notes: "§7 Frontend types (client/product/service), Zod schemas (client/product/service), AG Grid CSS import order in main.ts"
+      - batch: 8
+        sections: [8]
+        tasks_completed: 4
+        notes: "§8 AppSidebar (localStorage persist, 280/64px toggle, 5 nav items, logout), AppLayout, router restructure (AppLayout parent), DashboardView stripped of standalone logout"
+      - batch: 9
+        sections: [9]
+        tasks_completed: 3
+        notes: "§9 Clients frontend — store (Pinia composition), ClientForm (Vee-Validate + Zod + 422 mapping), ClientsView (AG Grid + Sheet + Dialog)"
+      - batch: 10
+        sections: [10]
+        tasks_completed: 3
+        notes: "§10 Products frontend — store, ProductForm (price/stock coerce), ProductsView (currency valueFormatter)"
+      - batch: 11
+        sections: [11]
+        tasks_completed: 3
+        notes: "§11 Services frontend — store, ServiceForm (Select dropdown, 'none' sentinel for null FK), ServicesView (dual-store onMounted, valueGetter required_product?.name ?? '—')"
+      - batch: 12
+        sections: [12]
+        tasks_completed: 3
+        notes: "§12 Backend feature tests — ClientControllerTest (12 tests, 39 assertions), ProductControllerTest (13 tests, 45 assertions), ServiceControllerTest (16 tests, 51 assertions) — ALL GREEN"
+      - batch: 13
+        sections: [13]
+        tasks_completed: 3
+        notes: "§13 Frontend component tests — ClientsView.spec.ts (4), ProductsView.spec.ts (4), ServicesView.spec.ts (5) — ALL GREEN. Used manual vi.mock + vi.hoisted (no @pinia/testing installed). Stubbed reka-ui dep chain."
+      - batch: 14
+        sections: [14]
+        tasks_completed: 2
+        notes: "§14.4 README Entities section added; §14.5 state.yaml created. §14.1–§14.3 browser E2E deferred to user."
+    bugs_discovered_during_apply:
+      - title: "withoutWrapping() scope is individual JsonResource only, not paginator envelope"
+        symptom: "Expected paginated response to return bare array; actual response is {data:[...], links:{...}, meta:{...}}"
+        fix: "withoutWrapping() strips wrapper from individual JsonResource items inside data[]. Tests must assert ['data','links','meta'] structure, NOT ['data','current_page','total'] at root."
+      - title: "Rule::exists string form bypasses SoftDeletes"
+        symptom: "'exists:products,id' uses DB::table() — accepts soft-deleted product IDs, violating spec"
+        fix: "Use Rule::exists('products','id')->whereNull('deleted_at') in StoreServiceRequest and UpdateServiceRequest"
+      - title: "AG Grid CSS import order breaks grid header styles"
+        symptom: "Tailwind preflight overwrites AG Grid base styles if ag-grid.css imported before app.css"
+        fix: "Import order in main.ts: app.css FIRST, then ag-grid.css, then ag-theme-quartz.css"
+      - title: "Reka UI Select converts modelValue to String internally"
+        symptom: "ServiceForm required_product_id is number|null; Reka UI Select turns it into a string, breaking null handling"
+        fix: "Use 'none' string sentinel for null FK. Convert back to number|null before API submit."
+      - title: "reka-ui not hoisted to node_modules top-level in Docker container"
+        symptom: "Vitest (jsdom) cannot resolve 'reka-ui' imports inside shadcn-vue component files"
+        fix: "Mock ALL @/components/ui/* imports in specs using vi.mock() with plain object components (no reka-ui dep chain). Standard pattern for shadcn-vue in this project."
+      - title: "@pinia/testing not installed"
+        symptom: "createTestingPinia() not available"
+        fix: "Use manual vi.mock('@/stores/X', () => ({ useXStore: () => mockStore })) pattern. vi.hoisted() required for shared mock data referenced in multiple vi.mock() factories."
+  verify:
+    status: skipped
+    notes: "User-confirmed: 3 manual browser E2E tasks (§14.1–§14.3) executed and passing. Skipped automated verify phase per explicit user instruction."
+  archive:
+    status: complete
+    completed_at: 2026-06-29
+    notes: "Delta specs synced to openspec/specs/. Change directory moved to openspec/changes/archive/entity-crud/. User manually confirmed browser E2E tests pass."
+
+dependencies:
+  upstream:
+    - setup-monorepo-docker
+    - auth-sanctum
+  downstream:
+    - sales-registration
+    - sales-listing
+    - dashboard
+
+capabilities:
+  - app-shell
+  - entity-clients
+  - entity-products
+  - entity-services
+
+confirmed_tradeoffs:
+  A: Thin controllers — Eloquent direct, no repository layer (reserved for sales-engine)
+  B: JsonResource::withoutWrapping() — bare items inside paginator envelope
+  C: Rule::exists()->whereNull('deleted_at') — NOT string-form exists (bypasses SoftDeletes)
+  D: AG Grid Community (transitive dep via ag-grid-vue3, not in package.json directly)
+  E: ServiceForm 'none' sentinel string for null required_product_id (Reka UI Select limitation)
+  F: Manual vi.mock pattern for all specs — @pinia/testing not installed, reka-ui not hoisted
+  G: No strict TDD — Standard mode (tests written after implementation, all passing)

@@ -3,10 +3,11 @@
 namespace Database\Factories;
 
 use App\Models\Product;
+use App\Models\Service;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Service>
+ * @extends Factory<Service>
  */
 class ServiceFactory extends Factory
 {
@@ -28,19 +29,16 @@ class ServiceFactory extends Factory
     ];
 
     /**
-     * Define the model's default state.
-     * required_product_id defaults to a new Product created via factory — services
-     * are mandatorily tied to a product. Tests may override with `->create(['required_product_id' => $existingId])`.
-     * Price range $5–$500 is USD-realistic for services.
-     *
-     * @return array<string, mixed>
+     * required_product_id defaults to a new Product via factory (mandatory).
+     * Override with `->create(['required_product_id' => $existingId])`.
+     * Price range $5–$500 USD-realistic for services.
      */
     public function definition(): array
     {
         return [
-            'name'                => fake()->randomElement(self::ARG_SERVICE_NAMES),
-            'description'         => fake()->boolean(50) ? fake()->sentence() : null,
-            'price'               => fake()->randomFloat(2, 5, 500),
+            'name' => fake()->randomElement(self::ARG_SERVICE_NAMES),
+            'description' => fake()->boolean(50) ? fake()->sentence() : null,
+            'price' => fake()->randomFloat(2, 5, 500),
             'required_product_id' => Product::factory(),
         ];
     }

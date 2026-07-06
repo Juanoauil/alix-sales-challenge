@@ -140,18 +140,18 @@ onMounted(() => {
       <!-- Client filter — 'all' sentinel because Reka UI Select forbids value="" -->
       <Select
         :model-value="filterClientId != null ? String(filterClientId) : 'all'"
-        @update:model-value="(v) => { filterClientId = (v && v !== 'all') ? Number(v) : null }"
+        @update:model-value="
+          (v) => {
+            filterClientId = v && v !== 'all' ? Number(v) : null
+          }
+        "
       >
         <SelectTrigger class="w-48">
           <SelectValue placeholder="All clients" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All clients</SelectItem>
-          <SelectItem
-            v-for="c in clientsStore.items"
-            :key="c.id"
-            :value="String(c.id)"
-          >
+          <SelectItem v-for="c in clientsStore.items" :key="c.id" :value="String(c.id)">
             {{ c.name }}
           </SelectItem>
         </SelectContent>
@@ -167,13 +167,7 @@ onMounted(() => {
       />
 
       <!-- Date to -->
-      <Input
-        v-model="filterDateTo"
-        type="date"
-        class="w-40"
-        placeholder="To"
-        :title="'To date'"
-      />
+      <Input v-model="filterDateTo" type="date" class="w-40" placeholder="To" :title="'To date'" />
     </div>
 
     <!-- Error banner -->
@@ -182,7 +176,12 @@ onMounted(() => {
       class="flex items-center justify-between rounded-md bg-error-container px-md py-sm text-sm text-on-error-container"
     >
       <span>{{ salesStore.error }}</span>
-      <button class="ml-md text-xs underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" @click="salesStore.list(currentFilters)">Retry</button>
+      <button
+        class="ml-md text-xs underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        @click="salesStore.list(currentFilters)"
+      >
+        Retry
+      </button>
     </div>
 
     <!-- Skeleton — first-load only, while loading and no items yet (ADR-1) -->
@@ -212,17 +211,19 @@ onMounted(() => {
       v-else
       class="flex-1"
       style="cursor: pointer"
-      @click="(e: MouseEvent) => {
-        // Row click via event delegation on the grid container
-        const row = (e.target as HTMLElement).closest('.ag-row') as HTMLElement | null
-        if (row) {
-          const rowIndex = row.getAttribute('row-index')
-          if (rowIndex !== null) {
-            const sale = salesStore.items[Number(rowIndex)]
-            if (sale) openDetail(sale.id)
+      @click="
+        (e: MouseEvent) => {
+          // Row click via event delegation on the grid container
+          const row = (e.target as HTMLElement).closest('.ag-row') as HTMLElement | null
+          if (row) {
+            const rowIndex = row.getAttribute('row-index')
+            if (rowIndex !== null) {
+              const sale = salesStore.items[Number(rowIndex)]
+              if (sale) openDetail(sale.id)
+            }
           }
         }
-      }"
+      "
     >
       <AgGridVue
         class="h-full w-full"
@@ -240,7 +241,14 @@ onMounted(() => {
     </div>
 
     <!-- Sheet — create (ADR-12) -->
-    <Sheet :open="showCreate" @update:open="(v) => { if (!v) showCreate = false }">
+    <Sheet
+      :open="showCreate"
+      @update:open="
+        (v) => {
+          if (!v) showCreate = false
+        }
+      "
+    >
       <SheetContent side="right" class="w-full sm:max-w-[28rem] overflow-y-auto p-lg">
         <SheetHeader class="mb-lg">
           <SheetTitle>New Sale</SheetTitle>
@@ -250,7 +258,17 @@ onMounted(() => {
     </Sheet>
 
     <!-- Dialog — read-only detail (ADR-9, ADR-12) -->
-    <Dialog :open="showDetail" @update:open="(v) => { if (!v) { showDetail = false; selectedSaleId = null } }">
+    <Dialog
+      :open="showDetail"
+      @update:open="
+        (v) => {
+          if (!v) {
+            showDetail = false
+            selectedSaleId = null
+          }
+        }
+      "
+    >
       <DialogContent class="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader class="mb-md">
           <DialogTitle>Sale Details</DialogTitle>

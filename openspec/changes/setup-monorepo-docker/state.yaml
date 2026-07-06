@@ -1,0 +1,86 @@
+change_name: setup-monorepo-docker
+artifact_store: openspec
+execution_mode: interactive
+created_at: 2026-06-26
+updated_at: 2026-06-29
+order: 1
+total_changes: 6
+
+phases:
+  proposal:
+    status: complete
+    artifact: proposal.md
+    confirmed_at: 2026-06-26
+    refreshed_at: 2026-06-29
+    refresh_reason: expanded scope to include design tokens (DESIGN.md → app.css)
+  spec:
+    status: complete
+    artifact: specs/
+    confirmed_at: 2026-06-26
+    extended_at: 2026-06-29
+    extended_with:
+      - specs/design-system/spec.md
+  design:
+    status: complete
+    artifact: design.md
+    confirmed_at: 2026-06-26
+    extended_at: 2026-06-29
+    extended_with:
+      - section 13 (Design Tokens Architecture)
+      - ADR-011 (Tailwind v4 CSS-first)
+      - ADR-012 (@fontsource over CDN)
+      - ADR-013 (separate design-system spec)
+      - ADR-014 (manual YAML→CSS translation)
+  tasks:
+    status: complete
+    artifact: tasks.md
+    confirmed_at: 2026-06-29
+    total_tasks: 47
+    sections: 9
+  apply:
+    status: complete
+    artifact: tasks.md
+    started_at: 2026-06-29
+    completed_at: 2026-06-29
+    batches_completed:
+      - "Batch 1: §1-2 (bootstrap + Laravel API) — 8 tasks"
+      - "Batch 2: §3-5 (Vue scaffold + design tokens + smoke page) — 19 tasks"
+      - "Batch 3: §6 (Docker infrastructure) — 6 tasks"
+      - "Batch 4a: §8-9 (README + final state inline) — 6 tasks"
+      - "Batch 4b: §7 (validation with docker compose up — orchestrator + user coordinated) — 8 tasks. Required 7 build rounds to resolve drift bugs (Node 22, pnpm 11 ignored builds → --ignore-scripts + vite direct CMD, PHP 8.4 lockfile compat)."
+    bugs_discovered_during_apply:
+      - "bugfix/dockerfile-node-version-pnpm-corepack (node:20 → node:22)"
+      - "bugfix/pnpm-v11-allowbuilds-syntax (onlyBuiltDependencies deprecated — tested allowBuilds, didn't resolve; fix was --ignore-scripts + vite direct CMD)"
+      - "bugfix/dockerfile-php-version-composer-lockfile (php:8.3 → php:8.4)"
+      - "discovery/alpine-pg_isready-package (postgresql-client apk added alongside postgresql-dev)"
+      - "discovery/shadcn-vue-tailwind-v4-incompatibility (manual init)"
+  verify:
+    status: not_started
+    artifact: verify-report.md
+  archive:
+    status: not_started
+
+dependencies:
+  upstream: []
+  downstream:
+    - auth-sanctum
+    - entities-crud
+    - sales-registration
+    - sales-listing
+    - dashboard
+
+capabilities:
+  - dev-environment
+  - design-system
+
+confirmed_tradeoffs:
+  infrastructure:
+    A: hand-rolled docker-compose.yml (not Sail)
+    B: php artisan serve (not FPM+Nginx, not Octane)
+    C: pnpm (not npm, not yarn)
+    D: postgres:16-alpine (not 17)
+  design_tokens:
+    E: Tailwind v4 CSS-first with @theme (not v3 JS config)
+    F: "@fontsource/* npm (not Google Fonts CDN)"
+    G: separate design-system spec (not extending repo-structure)
+    H: manual DESIGN.md→app.css translation (not build script)
